@@ -114,10 +114,11 @@ const zoom = $('#zoom'); $$('.grid button').forEach(b => b.addEventListener('cli
 
 // ---------- one tick ----------
 let last = 0, drawn = 0, coolT = 0, goodT = 0, top = 1, prevO = {}, booted = false, intro = -1, slow = 0;
-const ring = new Float32Array(30); let rn = 0;
+const ring = new Float32Array(24); let rn = 0, bad = 0, idleN = 9;
 function pace(dt) { // draw fewer pixels while things move on slower machines; the still picture is always full size
-  if (S.drawn === drawn) return; drawn = S.drawn; const ms = dt * 1000; if (ms > 250) return; ring[rn++ % 30] = ms; coolT -= dt; if (rn < 30 || rn % 6 || coolT > 0) return;
-  const a = [...ring].sort((x, y) => x - y), mid = a[17], hi = a[24]; if (mid > 18.6 && S.res > .5) { top = S.res - .01; S.res = Math.max(.5, S.res - (mid > 26 ? .12 : .06)); coolT = .6; rn = 0; slow = 12; } else if (mid < 17.6 && hi < 19) { goodT += 6 * dt; slow -= 6 * dt; if (slow <= 0) top = 1; if (goodT > 1.6 && S.res < Math.min(1, top)) { S.res = Math.min(1, S.res + .04); goodT = 0; coolT = .4; } } else goodT = 0;
+  idleN = S.drawn === drawn ? idleN + 1 : 0; drawn = S.drawn; if (idleN > 2) return; const ms = dt * 1000; if (ms > 400) return; ring[rn++ % 24] = Math.min(ms, 110); coolT -= dt; if (rn < 24 || rn % 8 || coolT > 0) return;
+  let m = 0; for (const v of ring) m += v / 24; if (m > 19.4) { goodT = 0; if (S.res > .5) { top = S.res - .02; slow = 10; S.res = Math.max(.5, S.res - (m > 27 ? .14 : .07)); coolT = .35; rn = 0; } else if (++bad > 2 && !S.half) { S.half = true; S.res = .62; top = .8; bad = 0; rn = 0; coolT = .5; } } // still too slow: an even 30 pictures a second beats an uneven 40
+  else if (m < 17.5) { bad = 0; goodT += 8 * dt; slow -= 8 * dt; if (slow <= 0 && !S.half) top = 1; if (goodT > 1.6 && S.res < top) { S.res = Math.min(top, S.res + .04); goodT = 0; coolT = .4; } } else goodT = 0;
 }
 function tick(t) {
   requestAnimationFrame(tick); if (document.hidden) { last = t; return; } const raw = (t - last) / 1000 || .016, dt = Math.min(.05, raw); last = t; y = scrollY; place(); setGear(); const cov = covered(); if (!booted) return; S.live = !cov; if (!cov) pace(raw);

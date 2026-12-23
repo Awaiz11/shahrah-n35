@@ -140,7 +140,6 @@ export const glowFS = `in vec2 vQ; out vec4 o; uniform vec3 uGc; void main(){ fl
 const L3 = `float L(vec3 c){ return dot(c,vec3(.299,.587,.114)); }`;
 const EDGE = `vec3 clean(vec2 vS){ vec3 c=textureLod(uT,vS,0.).rgb,a=textureLod(uT,vS+vec2(-1.,-1.)*uPx*.5,0.).rgb,b=textureLod(uT,vS+vec2(1.,-1.)*uPx*.5,0.).rgb,d=textureLod(uT,vS+vec2(-1.,1.)*uPx*.5,0.).rgb,e=textureLod(uT,vS+vec2(1.,1.)*uPx*.5,0.).rgb; float la=L(a),lb=L(b)+1./384.,ld=L(d),le=L(e),lm=L(c),mn=min(lm,min(min(la,lb),min(ld,le))),mx=max(lm,max(max(la,lb),max(ld,le)));
   if(mx-mn>max(.028,mx*.10)){ vec2 g=vec2(-((la+lb)-(ld+le)),(la+ld)-(lb+le)); float r=max((la+lb+ld+le)*.03125,.0078); g=clamp(g/(min(abs(g.x),abs(g.y))+r),-8.,8.)*uPx; vec3 A=.5*(textureLod(uT,vS+g*(1./3.-.5),0.).rgb+textureLod(uT,vS+g*(2./3.-.5),0.).rgb),Bb=A*.5+.25*(textureLod(uT,vS+g*-.5,0.).rgb+textureLod(uT,vS+g*.5,0.).rgb); float l=L(Bb); c=(l<mn||l>mx)?A:Bb; } return c; }`;
-export const aaFS = `in vec2 vT; out vec4 o; uniform sampler2D uT; uniform vec2 uPx,uVs;\n` + L3 + EDGE + `void main(){ o=vec4(clean(vT*uVs),1.); }`;
 // last pass: stretch, soft dark corners, the dark side behind the text, a little grain, cuts
 export const postFS = aa => `in vec2 vT; out vec4 o; uniform sampler2D uT; uniform vec2 uPx,uVs; uniform float uTime,uFade,uFlash,uVig; uniform vec3 uFlashC; uniform vec4 uSa; uniform vec2 uSb;\n` + L3 + (aa ? EDGE : '') + `
 void main(){ vec2 vS=min(vT*uVs,uVs-uPx*.75); vec3 c=${aa ? 'clean(vS)' : 'textureLod(uT,vS,0.).rgb'};

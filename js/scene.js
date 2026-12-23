@@ -7,7 +7,7 @@ import { road } from './road.js';
 const NM = G.NM, q = new URLSearchParams(location.search), rad = Math.PI / 180, mix = (a, b, t) => a + (b - a) * t, cl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 export const lin = h => [1, 3, 5].map(i => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
 export const S = { ready: false, k: 0, sound: 0, rpm: 0, speed: 0, travel: 0, spin: 0, steer: 0, on: 0, gas: 0, paint: ['#0d4a30', '#04170f'], leather: '#8a4a1f', rim: 0, caliper: '#b8221c', turn: 0, tilt: 0, px: 0, py: 0, flash: 0, still: 0, scale: 1, shots: [], live: true, drawn: 0, lamp: [1, 1, 1], bob: 0, pitch: 0, roll: 0, shake: 0, plate: 0, shade: [0, 0, .3, .6, 0, 0] };
-const N = innerWidth; let gl, cv, P = {}, T = {}, B = {}, car, W = 0, H = 0, FW = 0, FH = 0, RT, RF, RQ, RL, SH, ACC, t0 = 0, dirty = 1, lastKey = '', idle = 0, env = {}, SHC = {}, envNow = 'studio', dpr = 1;
+const N = innerWidth; let gl, cv, P = {}, T = {}, B = {}, car, W = 0, H = 0, FW = 0, FH = 0, RT, RF, RQ, SH, ACC, t0 = 0, dirty = 1, lastKey = '', idle = 0, env = {}, SHC = {}, envNow = 'studio', dpr = 1;
 const WH = [[.9755, .3838, 1.4857, 1], [-.9767, .3838, 1.4857, -1], [.9825, .3838, -1.3141, 1], [-.9817, .3838, -1.3141, -1]];
 
 function table() {
@@ -31,7 +31,7 @@ function upload({ vb, ib }) {
 function programs() {
   const p = (k, v, f) => P[k] = program(gl, v, f, k);
   const R = '#define ROAD\n'; for (const [k, v, f] of [['paint', G.carVS(0), G.paintFS()], ['solid', G.carVS(0), G.solidFS()], ['solidW', G.carVS(1), G.solidFS()], ['glass', G.carVS(0), G.glassFS()]]) { p(k, v, f); p(k + 'R', v, R + f); }
-  p('lite', G.carVS(0), G.liteFS()); p('liteW', G.carVS(1), G.liteFS()); p('dep', G.carVS(0, 0), G.depthFS); p('depW', G.carVS(1, 0), G.depthFS); p('floor', G.planeVS, G.floorFS()); p('room', G.planeVS, G.roomFS()); p('glow', G.glowVS, G.glowFS); p('post', G.quadVS, G.postFS(1)); p('out', G.quadVS, G.postFS(0)); p('aa', G.quadVS, G.aaFS); p('copy', G.quadVS, G.copyFS);
+  p('lite', G.carVS(0), G.liteFS()); p('liteW', G.carVS(1), G.liteFS()); p('dep', G.carVS(0, 0), G.depthFS); p('depW', G.carVS(1, 0), G.depthFS); p('floor', G.planeVS, G.floorFS()); p('room', G.planeVS, G.roomFS()); p('glow', G.glowVS, G.glowFS); p('post', G.quadVS, G.postFS(1)); p('out', G.quadVS, G.postFS(0)); p('copy', G.quadVS, G.copyFS);
 }
 export const dash = document.createElement('canvas'); dash.width = 1024; dash.height = 256;
 export async function start(canvas, hooks = {}) {
@@ -46,7 +46,7 @@ export const later = async (k) => { if (env[k]) return; env[k] = 'load'; env[k] 
 function shadowMap() { const t = gl.createTexture(), f = gl.createFramebuffer(), X = gl.TEXTURE_2D; gl.bindTexture(X, t); gl.texStorage2D(X, 1, gl.DEPTH_COMPONENT24, 1024, 1024); gl.texParameteri(X, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(X, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); gl.texParameteri(X, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(X, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(X, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(X, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, X, t, 0); gl.drawBuffers([gl.NONE]); return { t, f, key: '' }; }
 export function size() {
   dpr = Math.min(devicePixelRatio || 1, innerWidth < 800 ? 2 : 1.5); const s = +(q.get('q') || 0) || S.scale, w = S.force ? S.force[0] : Math.max(2, Math.round(innerWidth * dpr * s)), h = S.force ? S.force[1] : Math.max(2, Math.round(innerHeight * dpr * s)); if (w === W && h === H) return; W = FW = w; H = FH = h; cv.width = W; cv.height = H;
-  for (const r of [RT, RF, RQ, RL, ACC]) r && r.free(); RT = target(gl, W, H); RF = target(gl, Math.max(2, W >> 1), Math.max(2, H >> 1), { mip: true }); RQ = target(gl, Math.max(2, W >> 2), Math.max(2, H >> 2), { mip: true }); RL = ACC = null; dirty = 1;
+  for (const r of [RT, RF, RQ, ACC]) r && r.free(); RT = target(gl, W, H); RF = target(gl, Math.max(2, W >> 1), Math.max(2, H >> 1), { mip: true }); RQ = target(gl, Math.max(2, W >> 2), Math.max(2, H >> 2), { mip: true }); ACC = null; dirty = 1;
 }
 export const wake = () => { idle = 0; dirty = 1; };
 export const repaint = () => { table(); wake(); };
@@ -61,7 +61,7 @@ export function pose(k) {
   o.t = V.mix(ta, tb, e); for (const n in DEF) o[n] = mix(sc(A, n, DEF[n]), sc(Bx, n, DEF[n]), e); o.set = (f < .5 ? A : Bx).set || 'garage'; return o;
 }
 const DEF = { f: 30, hood: 0, door: 0, sign: 1, over: .35, side: .25, sweep: 0, sz: 0, amb: .5, shut: 0, dawn: 0, ex: 1, steer: 0, head: 0, drive: 0, day: 0, sx: 0, sy: 0, exit: -999, brk: 0 };
-let st = null, clock = 0, prev = 0, frameNo = 0;
+let st = null, clock = 0, prev = 0, frameNo = 0, flip = false;
 export const now = () => st;
 function lights(o) {
   const L = [], add = (c, u, hu, v, hv, e) => { if (Math.max(...e) > .002) L.push({ c: [...c, 0], u: [...u, hu], v: [...v, hv], e }); };
@@ -90,20 +90,19 @@ function draw(o, jx = 0, jy = 0, fin = true, sc = 1) {
   const W = Math.round(FW * sc), H = Math.round(FH * sc), g = gl, L = lights(o), pj = M.persp(o.f * rad, W / H, .06, 900, jx, jy); pj[8] += o.sx; pj[9] += o.sy; const view = M.look(o.p, o.t), vp = M.mul(pj, view), out = o.set !== 'garage'; solve(o); g.disable(g.BLEND); g.enable(g.DEPTH_TEST); g.depthMask(true); g.depthFunc(g.LEQUAL); shadow(o);
   const refl = !out && o.p[1] < 4 && S.mirror !== false;
   const MR = o.mirror = sc < .8 ? RQ : RF, skip = sc < .72 && MR.last === frameNo - 1; frameNo++;
-  if (refl && !skip) { MR.last = frameNo - 1; g.bindFramebuffer(g.FRAMEBUFFER, MR.f); g.viewport(0, 0, MR.w, MR.h); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); g.bindVertexArray(B.vao); let u = P.lite.use(); common(u, o, L, vp, 1); g.uniform1f(u.uMir, -1); run('car.paint.lo'); run('car.solid.lo'); run('car.glass'); u = P.liteW.use(); common(u, o, L, vp, 1); g.uniform1f(u.uMir, -1); wheels(o, u, true); g.bindTexture(g.TEXTURE_2D, MR.t); g.generateMipmap(g.TEXTURE_2D); }
+  if (refl && !skip) { MR.last = frameNo - 1; g.bindFramebuffer(g.FRAMEBUFFER, MR.f); g.viewport(0, 0, MR.w, MR.h); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); g.bindVertexArray(B.vao); let u = P.lite.use(); common(u, o, L, vp, 1); g.uniform1f(u.uMir, -1); run('car.paint.lo'); run('car.solid.lo'); if (MR === RF) run('car.glass'); u = P.liteW.use(); common(u, o, L, vp, 1); g.uniform1f(u.uMir, -1); wheels(o, u, true); g.bindTexture(g.TEXTURE_2D, MR.t); g.generateMipmap(g.TEXTURE_2D); }
   g.bindFramebuffer(g.FRAMEBUFFER, RT.f); g.viewport(0, 0, W, H); g.clearColor(0, 0, 0, 1); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); g.bindVertexArray(B.vao);
-  const K = out ? 'R' : '', shut = o.hood < .002 && o.door < .002; let u; if (S.pre) { g.colorMask(false, false, false, false); u = P.dep.use(); g.uniformMatrix4fv(u.uVP, false, vp); g.uniformMatrix4fv(u.uM, false, o.parts); g.uniform3fv(u.uLo, car.lo); g.uniform3fv(u.uHi, car.hi); g.uniform1f(u.uMir, 1); run('car.paint'); if (S.pre > 1) run('car.solid'); g.colorMask(true, true, true, true); }
-  if (shut) g.enable(g.CULL_FACE); u = P['paint' + K].use(); common(u, o, L, vp); run('car.paint'); g.disable(g.CULL_FACE); u = P['solidW' + K].use(); common(u, o, L, vp); wheels(o, u); u = P['solid' + K].use(); common(u, o, L, vp); run(sc < .8 && car.r['car.solid.mid'] ? 'car.solid.mid' : 'car.solid'); if (o.hood > .01) run('eng.solid');
+  const mid = sc < .8 && car.r['car.solid.mid'] ? '.mid' : '', K = out ? 'R' : '', shut = o.hood < .002 && o.door < .002; let u; if (S.pre) { g.colorMask(false, false, false, false); u = P.dep.use(); g.uniformMatrix4fv(u.uVP, false, vp); g.uniformMatrix4fv(u.uM, false, o.parts); g.uniform3fv(u.uLo, car.lo); g.uniform3fv(u.uHi, car.hi); g.uniform1f(u.uMir, 1); run('car.paint'); if (S.pre > 1) run('car.solid' + mid); g.colorMask(true, true, true, true); }
+  if (shut) g.enable(g.CULL_FACE); u = P['paint' + K].use(); common(u, o, L, vp); run('car.paint'); g.disable(g.CULL_FACE); u = P['solidW' + K].use(); common(u, o, L, vp); wheels(o, u); u = P['solid' + K].use(); common(u, o, L, vp); run('car.solid' + mid); if (o.hood > .01) run(mid && car.r['eng.solid.mid'] ? 'eng.solid.mid' : 'eng.solid');
   if (!out) { g.bindVertexArray(B.room); u = P.floor.use(); common(u, o, L, vp); g.uniform2f(u.uRes, W, H); g.uniform1f(u.uRefOn, refl ? 1 : 0); g.uniform1f(u.uRefL, MR === RQ ? 1 : 0); g.drawArrays(g.TRIANGLES, 0, B.nf); u = P.room.use(); common(u, o, L, vp); g.uniform1f(u.uShut, o.shut); g.uniform3f(u.uDawn, .55 * o.dawn, .85 * o.dawn, 1.5 * o.dawn); g.uniform3f(u.uRoom, 8, 5.2, 12); g.drawArrays(g.TRIANGLES, B.nf, B.nr); }
   else { const c = { common: (u) => common(u, o, L, vp), W, H, view, pj }; road.spin(o, c, [[.66, .66, .67, .34], [.50, .30, .15, .20], [.03, .03, .032, .03]][S.rim]); road.draw(o, vp, c); }
   g.enable(g.BLEND); g.depthMask(false); g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA); g.bindVertexArray(B.vao); u = P['glass' + K].use(); common(u, o, L, vp); run('car.glass');
   g.blendFunc(g.ONE, g.ONE); g.disable(g.DEPTH_TEST); if (o.head > .02) for (const s of [1, -1]) { const p = [s * .66, .655, 2.235], d = V.nrm(V.sub(o.p, p)), c = cl(d[2] * 1.15); if (c > 0) glow(vp, p, (.35 + .55 * c * c) * o.head * o.gl, V.mul([.62, .78, 1], .75 * o.head * c)); } if (o.brake > .02) for (const s of [1, -1]) { const p = [s * .4775, .964, -1.63], d = V.nrm(V.sub(o.p, p)), c = cl(-d[2] * 1.2); if (c > 0) glow(vp, p, (.22 + .25 * o.brake) * o.gl, V.mul([1, .07, .04], .5 * o.brake * c)); }
   g.disable(g.BLEND); if (fin) post(RT.t, o, 1, sc);
 }
-function post(t, o, aa, sc = 1) {
-  const g = gl, w = Math.round(W * sc), h = Math.round(H * sc), tex = (u, x) => { g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, x); g.uniform1i(u.uT, 0); g.uniform2f(u.uPx, 1 / W, 1 / H); g.uniform2f(u.uVs, w / W, h / H); }; g.disable(g.DEPTH_TEST); g.bindVertexArray(B.none);
-  if (aa && sc < .97) { if (!RL) RL = target(g, W, H, { depth: false }); g.bindFramebuffer(g.FRAMEBUFFER, RL.f); g.viewport(0, 0, w, h); const u = P.aa.use(); tex(u, t); g.drawArrays(g.TRIANGLES, 0, 3); t = RL.t; aa = 0; } // smooth edges while the picture is still small
-  g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, W, H); const u = P[aa ? 'post' : 'out'].use(), d = S.shade; tex(u, t); g.uniform1f(u.uTime, S.shake || S.speed ? clock % 10 : .5); g.uniform1f(u.uFade, S.fade ?? 1); g.uniform1f(u.uFlash, cl(S.flash)); g.uniform3fv(u.uFlashC, S.flashC || [1, .98, .94]); g.uniform1f(u.uVig, .75); g.uniform4f(u.uSa, d[0], d[1], d[2], d[3]); g.uniform2f(u.uSb, d[4], d[5]); g.drawArrays(g.TRIANGLES, 0, 3);
+function post(t, o, aa, sc = 1) { // the canvas itself gets smaller while things move, the browser stretches it
+  const g = gl, w = Math.round(W * sc), h = Math.round(H * sc); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } g.disable(g.DEPTH_TEST); g.bindVertexArray(B.none); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, w, h);
+  const u = P[aa ? 'post' : 'out'].use(), d = S.shade; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, t); g.uniform1i(u.uT, 0); g.uniform2f(u.uPx, 1 / W, 1 / H); g.uniform2f(u.uVs, w / W, h / H); g.uniform1f(u.uTime, S.shake || S.speed ? clock % 10 : .5); g.uniform1f(u.uFade, S.fade ?? 1); g.uniform1f(u.uFlash, cl(S.flash)); g.uniform3fv(u.uFlashC, S.flashC || [1, .98, .94]); g.uniform1f(u.uVig, .75); g.uniform4f(u.uSa, d[0], d[1], d[2], d[3]); g.uniform2f(u.uSb, d[4], d[5]); g.drawArrays(g.TRIANGLES, 0, 3);
 }
 const R2 = i => { const a = (.5 + i * .7548776662) % 1, b = (.5 + i * .5698402910) % 1; return [a - .5, b - .5]; };
 function settle(o, i) { // quiet frames add up to a film-quality still
@@ -117,7 +116,7 @@ export function state(k) {
 export function shot(k, n = 1, o2 = {}) { S.k = k; const o = Object.assign(state(k), o2); st = o; if (n <= 1) draw(o); else for (let i = 0; i < n; i++) settle(o, i); gl.finish(); }
 export const hooks = { frame: null };
 function loop(t) {
-  requestAnimationFrame(loop); const dt = Math.min(.05, (t - prev) / 1000 || .016); prev = t; clock = t / 1000; if (document.hidden) return; hooks.frame && hooks.frame(dt, t); if (!S.live) return; const o = state(S.k); st = o;
+  requestAnimationFrame(loop); const dt = Math.min(.05, (t - prev) / 1000 || .016); prev = t; clock = t / 1000; if (document.hidden) return; hooks.frame && hooks.frame(dt, t); if (!S.live) return; if (S.half && (flip = !flip)) return; const o = state(S.k); st = o;
   const mv = S.speed > .01 || S.busy, key = [o.p, o.t, o.f, o.hood, o.door, o.sweep, o.sz, o.sign, o.over, o.side, o.shut, o.steer, o.head, o.brake, o.dash, S.flash, S.fade, W, S.shake, S.bob, S.roll].flat().map(v => (+v || 0).toFixed(4)).join();
   if (mv || dirty || key !== lastKey) { idle = 0; lastKey = key; dirty = 0; draw(o, 0, 0, true, S.res || 1); S.drawn++; return; } idle++; if (idle > 8 && idle <= 32 && !S.nostill) settle(o, idle - 9);
 }

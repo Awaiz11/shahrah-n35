@@ -118,12 +118,12 @@ void main(){ if(vP.y<0.) discard; vec3 E=vec3(uEye.x,-uEye.y,uEye.z),N=normalize
 export const depthFS = `void main(){}`;
 export const planeVS = LU + `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; uniform mat4 uVP; out vec3 vP,vD; flat out vec3 vG; void main(){ vP=aP; vG=aN; vD=aN.y>.5?dl(aP,aN):irr(aN)+dl(aP,aN); gl_Position=uVP*vec4(aP,1.); }`;
 export const floorFS = () => LIGHT + `
-in vec3 vP,vD; flat in vec3 vG; out vec4 o; uniform sampler2D uTex,uRef; uniform vec2 uRes; uniform float uRefOn;
+in vec3 vP,vD; flat in vec3 vG; out vec4 o; uniform sampler2D uTex,uRef; uniform vec2 uRes; uniform float uRefOn,uRefL;
 void main(){ vec3 V=normalize(uEye-vP); vec3 t=texture(uTex,vP.xz*.21).rgb,t2=texture(uTex,vP.xz*.057+.37).rgb; float alb=mix(t.r,t2.r,.45); alb=alb*alb*.24; float gl=mix(t.g,t2.g,.4);
  vec2 e=vec2(dFdx(t.b),dFdy(t.b)); float ao=gao(vP.xz); vec3 N=vec3(0.,1.,0.); vec2 j=min(abs(fract(vP.xz/4.+.5)-.5)*4.,vec2(9.)); float jn=min(j.x,j.y),line=1.-smoothstep(.004,.010+fwidth(vP.x)*.7,jn); alb*=1.-.75*line; gl*=1.-.7*line;
  float rough=mix(.34,.07,clamp(gl,0.,1.)); float nv=max(V.y,0.02),F=.045+.80*pow(1.-nv,5.); vec3 R=vec3(-V.x,V.y,-V.z);
  vec3 La,Lb; rects(vP,R,rough*.55,.4,La,Lb); vec3 c=vec3(alb)*(irr(N)*ao+vD*(.12+.88*ao)); vec3 s=envL(R,rough*6.)*.8+La+signs(vP,R,rough*.42);
- float d=length(uEye-vP); vec2 uv=gl_FragCoord.xy/uRes; float l=clamp(rough*9.-.4,0.,4.2);
+ float d=length(uEye-vP); vec2 uv=gl_FragCoord.xy/uRes; float l=max(0.,clamp(rough*9.-.4,0.,4.2)-uRefL);
  if(uRefOn>0.){ float k=(2.5+rough*34.)/uRes.y; vec4 q=textureLod(uRef,uv,l),q1=textureLod(uRef,uv+vec2(0.,k),l+.4),q2=textureLod(uRef,uv-vec2(0.,k*.8),l+.4); s=s*(1.-(q.a*2.+q1.a+q2.a)*.25)+q.rgb*q.rgb*2.+q1.rgb*q1.rgb+q2.rgb*q2.rgb; }
  c+=s*F*(.35+.65*smoothstep(.0,.6,gl))*mix(.55,1.,ao); float fog=1.-exp(-max(d-9.,0.)*.055); o=give(c*(1.-fog)+irr(vec3(0.,0.,1.))*.02*fog,1.); }`;
 export const roomFS = () => LIGHT + `
@@ -137,9 +137,13 @@ void main(){ vec3 P=vP,N=vG; vec2 q=abs(N.x)>.5?P.zy:abs(N.y)>.5?P.xz:P.xy;
 export const quadVS = `out vec2 vT; void main(){ vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.); vT=p*.5+.5; gl_Position=vec4(p,0.,1.); }`;
 export const glowVS = `uniform mat4 uVP; uniform vec4 uG; uniform vec2 uGs; uniform float uAsp; out vec2 vQ; void main(){ vec2 q=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; vQ=q; vec4 c=uVP*vec4(uG.xyz,1.); gl_Position=c+vec4(q.x*uGs.x/uAsp,q.y*uGs.y,-.02*0.,0.)*mix(1.,c.w,.0)*vec4(1.); }`;
 export const glowFS = `in vec2 vQ; out vec4 o; uniform vec3 uGc; void main(){ float r=length(vQ); float a=exp(-r*r*7.)*.7+exp(-r*26.)*1.3+exp(-abs(vQ.y)*42.)*exp(-abs(vQ.x)*3.6)*.30; a*=smoothstep(1.,.7,r); o=vec4(uGc*a,0.); }`;
-export const postFS = `in vec2 vT; out vec4 o; uniform sampler2D uT; uniform vec2 uPx,uVs; uniform float uAA,uTime,uFade,uFlash,uVig; uniform vec3 uFlashC;
-float L(vec3 c){ return dot(c,vec3(.299,.587,.114)); }
-void main(){ vec2 vS=min(vT*uVs,uVs-uPx*.75); vec3 c=textureLod(uT,vS,0.).rgb; if(uAA>.5){ vec3 a=textureLod(uT,vS+vec2(-1.,-1.)*uPx*.5,0.).rgb,b=textureLod(uT,vS+vec2(1.,-1.)*uPx*.5,0.).rgb,d=textureLod(uT,vS+vec2(-1.,1.)*uPx*.5,0.).rgb,e=textureLod(uT,vS+vec2(1.,1.)*uPx*.5,0.).rgb; float la=L(a),lb=L(b)+1./384.,ld=L(d),le=L(e),lm=L(c),mn=min(lm,min(min(la,lb),min(ld,le))),mx=max(lm,max(max(la,lb),max(ld,le)));
-  if(mx-mn>max(.028,mx*.10)){ vec2 g=vec2(-((la+lb)-(ld+le)),(la+ld)-(lb+le)); float r=max((la+lb+ld+le)*.03125,.0078); g=clamp(g/(min(abs(g.x),abs(g.y))+r),-8.,8.)*uPx; vec3 A=.5*(textureLod(uT,vS+g*(1./3.-.5),0.).rgb+textureLod(uT,vS+g*(2./3.-.5),0.).rgb),Bb=A*.5+.25*(textureLod(uT,vS+g*-.5,0.).rgb+textureLod(uT,vS+g*.5,0.).rgb); float l=L(Bb); c=(l<mn||l>mx)?A:Bb; } }
- vec2 q=vT-.5; c*=1.-uVig*dot(q,q)*1.25; float n=fract(sin(dot(gl_FragCoord.xy+fract(uTime)*61.,vec2(12.9898,78.233)))*43758.5453)-.5; c+=n*.018*(1.-.5*L(c)); c=mix(c,uFlashC,uFlash); o=vec4(c*uFade,1.); }`;
+const L3 = `float L(vec3 c){ return dot(c,vec3(.299,.587,.114)); }`;
+const EDGE = `vec3 clean(vec2 vS){ vec3 c=textureLod(uT,vS,0.).rgb,a=textureLod(uT,vS+vec2(-1.,-1.)*uPx*.5,0.).rgb,b=textureLod(uT,vS+vec2(1.,-1.)*uPx*.5,0.).rgb,d=textureLod(uT,vS+vec2(-1.,1.)*uPx*.5,0.).rgb,e=textureLod(uT,vS+vec2(1.,1.)*uPx*.5,0.).rgb; float la=L(a),lb=L(b)+1./384.,ld=L(d),le=L(e),lm=L(c),mn=min(lm,min(min(la,lb),min(ld,le))),mx=max(lm,max(max(la,lb),max(ld,le)));
+  if(mx-mn>max(.028,mx*.10)){ vec2 g=vec2(-((la+lb)-(ld+le)),(la+ld)-(lb+le)); float r=max((la+lb+ld+le)*.03125,.0078); g=clamp(g/(min(abs(g.x),abs(g.y))+r),-8.,8.)*uPx; vec3 A=.5*(textureLod(uT,vS+g*(1./3.-.5),0.).rgb+textureLod(uT,vS+g*(2./3.-.5),0.).rgb),Bb=A*.5+.25*(textureLod(uT,vS+g*-.5,0.).rgb+textureLod(uT,vS+g*.5,0.).rgb); float l=L(Bb); c=(l<mn||l>mx)?A:Bb; } return c; }`;
+export const aaFS = `in vec2 vT; out vec4 o; uniform sampler2D uT; uniform vec2 uPx,uVs;\n` + L3 + EDGE + `void main(){ o=vec4(clean(vT*uVs),1.); }`;
+// last pass: stretch, soft dark corners, the dark side behind the text, a little grain, cuts
+export const postFS = aa => `in vec2 vT; out vec4 o; uniform sampler2D uT; uniform vec2 uPx,uVs; uniform float uTime,uFade,uFlash,uVig; uniform vec3 uFlashC; uniform vec4 uSa; uniform vec2 uSb;\n` + L3 + (aa ? EDGE : '') + `
+void main(){ vec2 vS=min(vT*uVs,uVs-uPx*.75); vec3 c=${aa ? 'clean(vS)' : 'textureLod(uT,vS,0.).rgb'};
+ vec2 q=vT-.5; c*=1.-uVig*dot(q,q)*1.25; float n=fract(sin(dot(gl_FragCoord.xy+fract(uTime)*61.,vec2(12.9898,78.233)))*43758.5453)-.5; c+=n*.018*(1.-.5*L(c)); c=mix(c,uFlashC,uFlash);
+ float x=uSb.x>.5?vT.y:vT.x,a=x<uSa.z?mix(uSa.x,uSa.y,x/uSa.z):uSa.y*(1.-smoothstep(uSa.z,uSa.w,x)); c=mix(c,vec3(.035,.039,.043),a*uSb.y); o=vec4(c*uFade,1.); }`;
 export const copyFS = `in vec2 vT; out vec4 o; uniform sampler2D uT; uniform float uW; void main(){ o=vec4(textureLod(uT,vT,0.).rgb,uW); }`;

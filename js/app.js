@@ -12,7 +12,7 @@ const tracks = $$('.tr').map(el => ({ el, pan: $('.pan', el), k: +el.dataset.k, 
 const solids = $$('.solid, #road, footer'); let vh = 1, cover = [], marks = [], y = 0, stop = tracks[0], kT = 0, k = 0, jump = false;
 tracks.forEach(t => { if (t.dash === 'small') t.pan.classList.add('hasdash'); });
 function measure() {
-  const H = innerHeight; if (small() && vh > 1 && Math.abs(H - vh) < 130 && measure.w === innerWidth) return; vh = H; measure.w = innerWidth; // the phone's address bar must not make the page jump
+  const H = innerHeight; if (small() && vh > 1 && Math.abs(H - vh) < 130 && measure.w === innerWidth) return; vh = H; measure.w = innerWidth; S.shade = small() ? [.94, .78, .34, .64, 1, 1] : [.66, .42, .26, .58, 0, 1]; // the phone's address bar must not make the page jump
   tracks.forEach(t => t.el.style.height = Math.round(t.h * vh) + 'px'); const Y = scrollY;
   tracks.forEach((t, i) => { t.a = t.el.getBoundingClientRect().top + Y; t.b = t.a + t.el.offsetHeight - vh; }); tracks.forEach((t, i) => { const n = tracks[i + 1]; t.near = n && n.a - t.b < vh * 1.05; });
   cover = []; for (const e of solids) { const r = e.getBoundingClientRect(), c = [r.top + Y, r.bottom + Y], l = cover.at(-1); if (l && c[0] - l[1] < 4) l[1] = c[1]; else cover.push(c); }
@@ -59,13 +59,15 @@ async function engine(on) {
 const dial = $('#dash'), needle = $('#needle'), arc = $('#arc'), gearE = $('#gear'), kmhE = $('#kmh'), altE = $('#altv'), plcE = $('#altp'), pedal = $('#pedal'), ang = r => -135 + 270 * r / 9000;
 { let h = ''; for (let i = 0; i <= 45; i++) { const a = ang(i * 200) * Math.PI / 180, big = i % 5 === 0, r0 = 108, r1 = big ? 92 : 100, red = i * 200 >= 8400; h += `<line class="${big ? '' : 's'}${red ? ' r' : ''}" x1="${(120 + Math.sin(a) * r0).toFixed(1)}" y1="${(120 - Math.cos(a) * r0).toFixed(1)}" x2="${(120 + Math.sin(a) * r1).toFixed(1)}" y2="${(120 - Math.cos(a) * r1).toFixed(1)}"/>`; if (big) h += `<text x="${(120 + Math.sin(a) * 75).toFixed(1)}" y="${(127 - Math.cos(a) * 75).toFixed(1)}">${i / 5}</text>`; } $('#ticks').innerHTML = h;
   const P = r => { const a = ang(r) * Math.PI / 180; return `${(120 + Math.sin(a) * 114).toFixed(1)} ${(120 - Math.cos(a) * 114).toFixed(1)}`; }; arc.setAttribute('d', `M${P(0)} A114 114 0 1 1 ${P(9000)}`); arc.setAttribute('pathLength', '1'); arc.style.strokeDasharray = '0 2'; }
-const box = document.createElement('div'); box.className = 'dialbox'; dial.prepend(box); box.append($('#dial'), $('.read')); const seen = {}; const put = (e, key, v) => { if (seen[key] !== v) { seen[key] = v; e.textContent = v; } };
+const seen = {}; const put = (e, key, v) => { if (seen[key] !== v) { seen[key] = v; e.textContent = v; } };
 let alt = 217;
 function gauges(dt) {
   const kind = stop.dash && !covered() ? stop.dash : k > 8.55 && k < 15.6 && stop.k < 16 && !covered() ? 'small' : '', o = kind === 'big' ? stop.o : kind ? cl((k - 8.6) * 4) * (stop.near ? 1 : 1) : 0; if (seen.kind !== kind) { seen.kind = kind; dial.className = kind ? 'on ' + kind : ''; dial.setAttribute('aria-hidden', !kind); $('#pedal span').textContent = kind === 'small' ? (small() ? 'Hold' : 'Hold to go') : 'Hold to rev'; if (!kind) release(); } const os = o.toFixed(2); if (seen.o !== os) { seen.o = os; dial.style.opacity = os; }
-  if (!kind) return; const a = ang(car.rpm).toFixed(1); if (seen.a !== a) { seen.a = a; needle.setAttribute('transform', `rotate(${a} 120 120)`); arc.style.strokeDasharray = `${(car.rpm / 9000).toFixed(4)} 2`; }
-  put(gearE, 'g', kind === 'big' ? 'N' : car.gear); put(kmhE, 'v', Math.round(car.v * 3.6)); alt += (stop.alt - alt) * (1 - Math.exp(-dt * 2.4)); put(altE, 'h', Math.round(alt).toLocaleString('en-US')); put(plcE, 'p', stop.place);
+  if (!kind) return; const a = ang(car.rpm).toFixed(1); if (seen.a !== a) { seen.a = a; needle.style.transform = `rotate(${a}deg)`; }
+  alt += (stop.alt - alt) * (1 - Math.exp(-dt * 2.4)); slowT -= dt; if (slowT > 0) return; slowT = .07; // numbers change 14 times a second, the needle every frame
+  const l = (car.rpm / 9000).toFixed(3); if (seen.l !== l) { seen.l = l; arc.style.strokeDasharray = l + ' 2'; } put(gearE, 'g', kind === 'big' ? 'N' : car.gear); put(kmhE, 'v', Math.round(car.v * 3.6)); put(altE, 'h', Math.round(alt).toLocaleString('en-US')); put(plcE, 'p', stop.place);
 }
+let slowT = 0;
 const press = e => { if (e.button > 0) return; e.preventDefault?.(); if (car.mode === 'off') engine(true); car.held = true; pedal.classList.add('dn'); e.pointerId != null && pedal.setPointerCapture?.(e.pointerId); }, release = () => { car.held = false; pedal.classList.remove('dn'); };
 pedal.addEventListener('pointerdown', press); for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) pedal.addEventListener(n, release); pedal.addEventListener('contextmenu', e => e.preventDefault());
 pedal.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); press({}); } }); pedal.addEventListener('keyup', release); pedal.addEventListener('blur', release);
@@ -111,9 +113,11 @@ form.addEventListener('submit', e => { e.preventDefault(); const bad = [], f = f
 const zoom = $('#zoom'); $$('.grid button').forEach(b => b.addEventListener('click', () => { const i = $('img', b), z = $('img', zoom); z.src = i.currentSrc || i.src; z.alt = i.alt; $('p', zoom).textContent = $('span', b).textContent; zoom.showModal(); })); zoom.addEventListener('click', e => { if (e.target === zoom || e.target.closest('button')) zoom.close(); });
 
 // ---------- one tick ----------
-let last = 0, drawn = 0, ema = 14, coolT = 0, goodT = 0, top = 1, prevO = {}, booted = false, intro = -1, slow = 0;
+let last = 0, drawn = 0, coolT = 0, goodT = 0, top = 1, prevO = {}, booted = false, intro = -1, slow = 0;
+const ring = new Float32Array(30); let rn = 0;
 function pace(dt) { // draw fewer pixels while things move on slower machines; the still picture is always full size
-  if (S.drawn === drawn) return; drawn = S.drawn; const ms = dt * 1000; if (ms > 120) return; ema += (ms - ema) * .08; coolT -= dt; if (coolT > 0) return; if (ema > 20.5 && S.res > .5) { top = Math.min(top, S.res); S.res = Math.max(.5, S.res - (ema > 28 ? .12 : .06)); coolT = .7; goodT = 0; ema = 16; slow = 14; } else if (ema < 17.8) { goodT += dt; slow -= dt; if (slow <= 0) top = 1; if (goodT > 2.2 && S.res < 1 && S.res + .05 < top + .001) { S.res = Math.min(1, S.res + .05); goodT = 0; coolT = .5; } } else goodT = 0;
+  if (S.drawn === drawn) return; drawn = S.drawn; const ms = dt * 1000; if (ms > 250) return; ring[rn++ % 30] = ms; coolT -= dt; if (rn < 30 || rn % 6 || coolT > 0) return;
+  const a = [...ring].sort((x, y) => x - y), mid = a[17], hi = a[24]; if (mid > 18.6 && S.res > .5) { top = S.res - .01; S.res = Math.max(.5, S.res - (mid > 26 ? .12 : .06)); coolT = .6; rn = 0; slow = 12; } else if (mid < 17.6 && hi < 19) { goodT += 6 * dt; slow -= 6 * dt; if (slow <= 0) top = 1; if (goodT > 1.6 && S.res < Math.min(1, top)) { S.res = Math.min(1, S.res + .04); goodT = 0; coolT = .4; } } else goodT = 0;
 }
 function tick(t) {
   requestAnimationFrame(tick); if (document.hidden) { last = t; return; } const raw = (t - last) / 1000 || .016, dt = Math.min(.05, raw); last = t; y = scrollY; place(); setGear(); const cov = covered(); if (!booted) return; S.live = !cov; if (!cov) pace(raw);
@@ -121,7 +125,7 @@ function tick(t) {
   const i = Math.floor(k), f = k - i, B = shots[i + 1], set = (f < .5 || !B ? shots[i] : B).set || 'garage', road = set !== 'garage' && !cov, now = X.now() || {};
   let fade = 1, flash = 0; if (B && B.cut && f > 0) { const d = Math.abs(f - .5); if (i === 8) { flash = 1 - ss(.02, f < .5 ? .30 : .22, d); S.flashC = [.93, .96, 1]; } else fade = ss(.03, .20, d); } S.fade = fade; S.flash = flash;
   step(dt, road, k > 13.5 ? 25 : k > 12.5 ? 22 : 29); S.speed = road ? car.v : 0; S.travel = (S.travel + car.v * dt) % 2400; S.spin -= car.v * dt / .3838; const on = car.mode === 'on' ? 1 : car.mode === 'crank' ? .28 : 0; S.on += (on - S.on) * (1 - Math.exp(-dt * (on ? 9 : 4))); if (S.on < .002) S.on = 0; S.rpm = car.rpm;
-  const buzz = car.mode === 'off' ? 0 : car.run * (.10 + 1.1 * car.load * ss(1500, 8000, car.rpm)) + (car.mode === 'crank' ? .55 : 0); S.shake += ((calm ? 0 : buzz * (road ? .8 : 1)) - S.shake) * (1 - Math.exp(-dt * 11)); if (S.shake < .02) S.shake = 0;
+  const buzz = car.mode === 'off' ? 0 : car.run * (car.load < .3 && car.rpm < 1100 ? 0 : .06 + 1.14 * car.load * ss(1500, 8000, car.rpm)) + (car.mode === 'crank' ? .55 : 0); S.shake += ((calm ? 0 : buzz * (road ? .8 : 1)) - S.shake) * (1 - Math.exp(-dt * 11)); if (S.shake < .02) S.shake = 0;
   if (road && !calm) { const v = car.v / 30, q = t / 1000; S.bob = (Math.sin(q * 9.1) * .0035 + Math.sin(q * 5.3 + 1) * .004) * Math.min(1.3, v); S.pitch += (-car.thrS * .012 - S.pitch) * (1 - Math.exp(-dt * 5)); S.roll = Math.sin(q * 3.1) * .0022 * v; } else { S.bob = 0; S.pitch = 0; const r = car.mode === 'on' && !calm ? Math.sin(t / 1000 * 38) * .0009 * car.load : 0; S.roll += (r + car.load * .006 * car.run * ss(1500, 5000, car.rpm) - S.roll) * (1 - Math.exp(-dt * 12)); if (Math.abs(S.roll) < 2e-5) S.roll = 0; }
   const near = calm || small() || k > 8.4 && k < 15.6 ? .3 : 1, ex = (S.tx || 0) * near, ey = -(S.ty || 0) * near; S.px += (ex - S.px) * (1 - Math.exp(-dt * 4)); S.py += (ey - S.py) * (1 - Math.exp(-dt * 4)); if (Math.abs(ex - S.px) < .002) S.px = ex; if (Math.abs(ey - S.py) < .002) S.py = ey;
   if (!drag) { spinT += spinV; spinV *= Math.exp(-dt * 3.5); if (Math.abs(spinV) < 2e-5) spinV = 0; } S.turn = k > 15.4 && k < 19.6 ? spinT : 0; if (stop.k !== 16) { spinT *= Math.exp(-dt * 4); if (Math.abs(spinT) < .001) spinT = 0; }
@@ -139,7 +143,7 @@ async function boot() {
   measure(); addEventListener('resize', () => { measure(); }); if (location.hash.length > 1) { const t = document.getElementById(location.hash.slice(1)); if (t) scrollTo(0, t.getBoundingClientRect().top + scrollY + 2); } tracks.forEach(t => { t.pan.inert = true; }); requestAnimationFrame(tick);
   const bar = $('#waitbar i'), wait = $('#wait'); S.lamp = [0, 0, 0];
   try { await X.start($('#gl'), { progress: v => bar.style.transform = `scaleX(${v.toFixed(2)})` }); } catch (e) { console.warn(e); body.classList.add('flat'); $('#gl').style.backgroundImage = 'url(img/share.jpg)'; wait.classList.add('done'); tracks.forEach(t => { t.pan.inert = false; t.el.style.height = ''; }); return; }
-  X.warm(0); screen(); { const ms = X.bench(0, 4); S.res = ms > 14 ? cl(Math.sqrt(Math.max(.2, (12.5 - 4) / Math.max(1, ms - 4))), .5, 1) : 1; } y = scrollY; place(); k = kT; S.k = k; booted = true; intro = calm ? -1 : 0; if (calm) S.lamp = [1, 1, 1]; S.live = !covered(); wait.classList.add('done'); setTimeout(() => wait.remove(), 700);
+  X.warm(0); screen(); { X.bench(0, 3); const ms = X.bench(0, 6); S.res = ms > 14 ? cl(Math.sqrt(Math.max(.2, (12.5 - 4) / Math.max(1, ms - 4))), .5, 1) : 1; } y = scrollY; place(); k = kT; S.k = k; booted = true; intro = calm ? -1 : 0; if (calm) S.lamp = [1, 1, 1]; S.live = !covered(); wait.classList.add('done'); setTimeout(() => wait.remove(), 700);
   const idle = f => (window.requestIdleCallback || (g => setTimeout(g, 400)))(f, { timeout: 2500 }), sm = innerWidth <= 800 || X.mark().gl.getParameter(X.mark().gl.MAX_TEXTURE_SIZE) < 8192;
   setTimeout(async () => { await Promise.all([X.later('passu'), X.later('snow'), X.later('night')]); await X.roadLoad(sm); measure(); for (const q of [9, 11, 13, 14]) await new Promise(r => idle(() => requestAnimationFrame(() => { X.warm(q); r(); }))); A.fetchSound().catch(() => 0); document.fonts?.ready.then(plate); }, intro < 0 ? 300 : 2500);
 }

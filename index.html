@@ -20,7 +20,6 @@
 <body class="dark">
 <a class="skip" href="#road">Skip the 3D part</a>
 <canvas id="gl" aria-hidden="true"></canvas>
-<div id="shade" aria-hidden="true"></div>
 
 <div id="wait" role="status"><span id="waitbar"><i></i></span><p>Switching the garage lights on</p></div>
 
@@ -38,8 +37,8 @@
 </nav>
 
 <div id="dash" aria-hidden="true">
-  <svg id="dial" viewBox="0 0 240 240" role="img" aria-label="Rev counter"><g id="ticks"></g><path id="arc" fill="none"/><g id="needle"><path d="M120 126 L117.6 118 L119.3 30 L120.7 30 L122.4 118 Z"/><circle cx="120" cy="120" r="9"/></g></svg>
-  <div class="read"><b id="gear">N</b><p><span id="kmh">0</span> km/h</p></div>
+  <div class="dialbox"><svg id="dial" viewBox="0 0 240 240" role="img" aria-label="Rev counter"><g id="ticks"></g></svg><svg id="arcs" viewBox="0 0 240 240" aria-hidden="true"><path id="arc" fill="none"/></svg><i id="needle"></i><i id="hub"></i>
+  <div class="read"><b id="gear">N</b><p><span id="kmh">0</span> km/h</p></div></div>
   <button id="pedal" type="button"><i></i><i></i><i></i><i></i><span>Hold to rev</span></button>
   <p id="alt"><span id="altv">217</span> m <em id="altp">Lahore</em></p>
 </div>

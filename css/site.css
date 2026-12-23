@@ -23,9 +23,9 @@ img{display:block;max-width:100%;height:auto}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;background:#0b0c0d center/cover no-repeat}
 main{position:relative;z-index:2}
 .tr{position:relative}
-.pan{position:fixed;inset:0;display:flex;contain:layout style;align-items:flex-end;padding:0 calc(var(--edge) + var(--rail)) clamp(28px,8vh,84px) var(--edge);opacity:0;visibility:hidden;pointer-events:none}
-.pan.on{visibility:visible;will-change:opacity}
-.pan .tx{max-width:31rem;pointer-events:auto}
+.pan{position:fixed;inset:0;display:flex;contain:layout style;align-items:flex-end;padding:0 calc(var(--edge) + var(--rail)) clamp(28px,8vh,84px) var(--edge);opacity:0;pointer-events:none;will-change:opacity}
+.pan.on .tx{pointer-events:auto}
+.pan .tx{max-width:31rem}
 .pan .tx.wide{max-width:36rem}
 .tx p+p{margin-top:.8em}
 .tx h1+p,.tx h2+p{margin-top:1.05rem}

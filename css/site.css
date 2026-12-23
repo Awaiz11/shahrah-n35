@@ -90,6 +90,9 @@ body.run .start::before{background:var(--line);box-shadow:0 0 12px var(--line)}
 #needle{position:absolute;left:calc(50% - 2.5px);bottom:50%;width:5px;height:38%;background:#ff5a3c;clip-path:polygon(32% 0,68% 0,100% 100%,0 100%);transform-origin:50% 100%;transform:rotate(-135deg);will-change:transform}
 #hub{position:absolute;left:50%;top:50%;width:7.5%;height:7.5%;transform:translate(-50%,-50%);border-radius:50%;background:#202325;box-shadow:0 0 0 2px #8b8f90}
 .dialbox{position:relative}
+.dialbox::before{content:"";position:absolute;inset:-14%;border-radius:50%;background:radial-gradient(closest-side,rgba(12,13,14,.70) 58%,rgba(12,13,14,0))}
+.dialbox>*{position:relative}
+.dialbox>#arcs,.dialbox>#needle,.dialbox>#hub,.dialbox>.read{position:absolute}
 .read{position:absolute;left:0;right:0;text-align:center;line-height:1}
 .read b{font-weight:800;color:var(--line)}
 .read p{margin:0;font-size:.95rem;color:var(--dim);white-space:nowrap}
@@ -172,10 +175,10 @@ input[type=range]::-moz-range-thumb{width:54px;height:30px;border-radius:15px 15
 .tabs button{border:0;background:none;padding:10px 17px 7px;border-radius:6px;font-weight:600;line-height:1.3}
 .tabs button[aria-selected=true]{background:var(--white);color:#141516}
 .make [role=tabpanel]{min-height:9.4rem;padding-top:1.15rem}
-.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,46px);gap:10px}
 .tx .lab{font-size:.95rem;color:var(--dim);margin:0 0 .55rem}
 .tx .sw+.lab{margin-top:1.15rem}
-.sw button{width:46px;height:46px;border-radius:50%;border:0;padding:0;box-shadow:inset 0 0 0 2px rgba(255,255,255,.22),inset 0 9px 14px rgba(255,255,255,.18),inset 0 -8px 13px rgba(0,0,0,.36)}
+.sw button{width:100%;aspect-ratio:1;height:auto;border-radius:50%;border:0;padding:0;box-shadow:inset 0 0 0 2px rgba(255,255,255,.22),inset 0 9px 14px rgba(255,255,255,.18),inset 0 -8px 13px rgba(0,0,0,.36)}
 .sw button[aria-pressed=true]{outline:3px solid var(--white);outline-offset:3px}
 .sw button:focus-visible{outline:3px solid var(--line);outline-offset:3px}
 #ptext{display:block;width:15.5rem;max-width:100%;margin-top:.6rem;border:3px solid #15171a;border-radius:8px;background:#f4f4ee;color:#15171a;font-weight:800;font-size:2.1rem;line-height:1;padding:.36em .4em .16em;text-align:center;letter-spacing:.05em;text-transform:uppercase}
@@ -263,10 +266,12 @@ footer .mark .ur{display:inline-block}
  #road .big{margin:0 -20px}#road .big img{height:84vw}.board{margin-top:-12vw;padding:26px 22px}
  .board td.ur{padding:0 10px}
  .facts,.cols{grid-template-columns:1fr}.snaps{grid-template-columns:1fr 1fr}.snaps figure:first-child{grid-column:span 2}.snaps img{height:44vw}.snaps figure:first-child img{height:60vw}
- .make [role=tabpanel]{min-height:8.2rem}.sw button{width:44px;height:44px}.price b{font-size:1.75rem}.price{gap:4px 14px}.tabs button{padding:9px 13px 6px}
+ .make [role=tabpanel]{min-height:8.2rem}.sw{gap:7px}.sw button[aria-pressed=true]{outline-offset:2px}.price b{font-size:1.75rem}.price{gap:4px 14px}.tabs button{padding:9px 13px 6px}
 }
 @media (max-width:360px){.tabs button{padding:9px 10px 6px;font-size:.95rem}.say{gap:12px}.say .ur{font-size:1.4rem}}
 @media (max-height:620px) and (max-width:800px){.pan .tx dl{display:none}.pan .tx p+p{display:none}.pan.make .tx p,.pan.book .tx p{display:block}.pan.make .price{display:flex}.pan.make .turn{display:none}}
+@media (max-width:800px) and (max-height:720px){.hero h1{font-size:14vw}.hint{display:none}.hero .lead{font-size:1.1rem}}
+@media (min-width:801px) and (max-height:520px){body{font-size:.9rem}.pan,.pan.low{padding-bottom:16px}.pan .tx,.pan.low .tx{max-width:23rem}.hero h1{font-size:3.4rem}h2{font-size:1.7rem}.hero .tx p:not(.lead):not(.hint),.pan .tx dl,.turn,.lab{display:none}.pan.book .tx,.pan.make .tx,.pan .tx.wide{max-width:27rem}.pan #climb dl{display:flex;margin-top:.4rem;padding-top:.4rem;gap:16px}#climb{margin-top:.5rem}.row{margin-top:.8rem}.start{height:48px}#gate a{height:30px}#gate{width:44px;padding:4px 0}#knob{width:28px;height:28px;top:5px}#gate a span{right:50px}#ess{width:54px;height:54px}#lever{gap:9px}#dash.big{grid-template-columns:150px auto}.pan.rev{padding-top:18px}#pedal{height:96px;width:66px}#pedal i{width:46px;height:9px;margin-top:9px}#dash.small{grid-template-columns:104px auto auto}.runs{grid-template-columns:1fr 1fr}.runs span{font-size:.8rem;padding:7px 10px 4px 36px}.runs span::before{left:11px;top:9px}.two input,.two select{height:32px}.two{margin-top:5px;gap:8px}form{margin-top:.4rem}.go{height:40px}#err{min-height:0;margin:0!important}legend{display:none}.make [role=tabpanel]{min-height:4.4rem;padding-top:.6rem}#ptext{font-size:1.5rem}.sw{grid-auto-columns:minmax(0,34px)}.tx .sw+.lab{display:none}.sw+.lab+.sw{margin-top:8px}}
 @media (hover:none){.key{display:none}}
 @media (prefers-reduced-motion:reduce){#knob,#pedal,#wait{transition:none}}
 .flat #dash,.flat #ess,.flat .flat .tr{height:auto!important;background:rgba(20,21,22,.72)}

@@ -113,13 +113,20 @@ form.addEventListener('submit', e => { e.preventDefault(); const bad = [], f = f
 const zoom = $('#zoom'); $$('.grid button').forEach(b => b.addEventListener('click', () => { const i = $('img', b), z = $('img', zoom); z.src = i.currentSrc || i.src; z.alt = i.alt; $('p', zoom).textContent = $('span', b).textContent; zoom.showModal(); })); zoom.addEventListener('click', e => { if (e.target === zoom || e.target.closest('button')) zoom.close(); });
 
 // ---------- one tick ----------
-let last = 0, drawn = 0, coolT = 0, goodT = 0, top = 1, prevO = {}, booted = false, intro = -1, slow = 0;
-const ring = new Float32Array(24); let rn = 0, bad = 0, idleN = 9;
+let last = 0, drawn = 0, coolT = 0, goodT = 0, top = 1, prevO = {}, booted = false, intro = -1;
+const ring = new Float32Array(24); let rn = 0, bad = 0, idleN = 9, beat = 16.7;
+const setRes = v => { v = cl(Math.round(v * 50) / 50, .5, 1); if (v !== S.res) { S.res = v; S.gpu.length = 0; rn = 0; } };
 function pace(dt) { // draw fewer pixels while things move on slower machines; the still picture is always full size
-  idleN = S.drawn === drawn ? idleN + 1 : 0; drawn = S.drawn; if (idleN > 2) return; const ms = dt * 1000; if (ms > 400) return; ring[rn++ % 24] = Math.min(ms, 110); coolT -= dt; if (rn < 24 || rn % 8 || coolT > 0) return;
-  let m = 0; for (const v of ring) m += v / 24; if (m > 19.4) { goodT = 0; if (S.res > .5) { top = S.res - .02; slow = 10; S.res = Math.max(.5, S.res - (m > 27 ? .14 : .07)); coolT = .35; rn = 0; } else if (++bad > 2 && !S.half) { S.half = true; S.res = .62; top = .8; bad = 0; rn = 0; coolT = .5; } } // still too slow: an even 30 pictures a second beats an uneven 40
-  else if (m < 17.5) { bad = 0; goodT += 8 * dt; slow -= 8 * dt; if (slow <= 0 && !S.half) top = 1; if (goodT > 1.6 && S.res < top) { S.res = Math.min(top, S.res + .04); goodT = 0; coolT = .4; } } else goodT = 0;
+  idleN = S.drawn === drawn ? idleN + 1 : 0; drawn = S.drawn; const ms = dt * 1000; if (ms > 400) return; if (idleN > 2) { if (ms > 5 && ms < 20) beat += (ms - beat) * .05; return; } ring[rn++ % 24] = Math.min(ms, 110); coolT -= dt;
+  const g = S.gpu; if (g.length >= 7) { // the browser can time the graphics chip: aim straight for the right size
+    const m = g.slice(-7).map(v => v[0]).sort((x, y) => x - y)[3], base = 2.4, r = S.res, k = Math.max(.5, m - base) / (r * r), goal = (S.half ? 1.15 : .56) * Math.max(12.5, Math.min(beat, 17)), want = Math.sqrt((goal - base) / k), least = base + k * .25; g.length = 0;
+    if (want < r - .03) setRes(want); else if (want > r + .07 && coolT <= 0) { setRes(Math.min(want, r + .1)); coolT = .5; }
+    if (!S.half && least > 11.4) { if (++bad > 2) { S.half = true; bad = 0; coolT = 6; } } else if (S.half && least < 8.6 && coolT <= 0) { S.half = false; bad = 0; } else if (!S.half) bad = 0;
+  }
+  if (rn < 24 || rn % 12) return; let a = 0; for (const v of ring) a += v / 24; if (a < 25) { late = 0; if (!TIMED() && a < 17.6) { goodT += 12 * dt; if (goodT > 1.6 && S.res < top) { setRes(S.res + .04); goodT = 0; } } return; } goodT = 0;
+  if (!TIMED() && S.res > .5) { top = S.res - .02; setRes(S.res - (a > 30 ? .14 : .08)); } else if (++late > 2 && !S.half) { S.half = true; late = 0; coolT = 8; } // an even 30 pictures a second beats an uneven 40
 }
+let late = 0, timed = false; const TIMED = () => timed ||= S.gpu.length > 0;
 function tick(t) {
   requestAnimationFrame(tick); if (document.hidden) { last = t; return; } const raw = (t - last) / 1000 || .016, dt = Math.min(.05, raw); last = t; y = scrollY; place(); setGear(); const cov = covered(); if (!booted) return; S.live = !cov; if (!cov) pace(raw);
   const far = Math.abs(kT - k); if (jump || far > 3.2 || cov) { k = kT; jump = false; } else k += (kT - k) * (1 - Math.exp(-dt * (stop.k === 16 ? 3.4 : 7.5))); if (Math.abs(kT - k) < .0004) k = kT; S.k = k;

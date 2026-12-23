@@ -1,1 +1,271 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shahrah N35</title><meta name="robots" content="noindex"><style>html,body{height:100%;margin:0;background:#141516;color:#efece2;font:18px/1.5 system-ui,sans-serif;display:grid;place-items:center;text-align:center}</style><p>The garage door opens soon.</p></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shahrah N35: a supercar for the Karakoram Highway</title>
+<meta name="description" content="Start the engine, open the doors and drive a Lahore-built supercar through the Karakoram in your browser. A design concept by Muhammad Aawaiz Ijaz.">
+<meta name="theme-color" content="#141516">
+<meta property="og:title" content="Shahrah N35">
+<meta property="og:description" content="A supercar for the highest paved border crossing on earth. Start the engine.">
+<meta property="og:image" content="https://shahrah-n35.vercel.app/img/share.jpg">
+<meta property="og:url" content="https://shahrah-n35.vercel.app/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preload" href="font/overpass.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/site.css">
+<noscript><style>.pan{position:relative;opacity:1;visibility:visible;padding-top:60px}#wait,#lever,#dash{display:none}</style></noscript>
+</head>
+<body class="dark">
+<a class="skip" href="#road">Skip the 3D part</a>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="shade" aria-hidden="true"></div>
+
+<div id="wait" role="status"><span id="waitbar"><i></i></span><p>Switching the garage lights on</p></div>
+
+<nav id="lever" aria-label="Gear lever menu">
+  <button id="knobbtn" type="button" aria-expanded="false" aria-controls="gate"><span id="knobname">P</span><span class="vh">Open the menu</span></button>
+  <div id="gate">
+    <span id="slot" aria-hidden="true"></span><span id="knob" aria-hidden="true"></span>
+    <a href="#park" data-g="P"><b>P</b><span>The car</span></a>
+    <a href="#reserve" data-g="R"><b>R</b><span>Reserve</span></a>
+    <a href="#numbers" data-g="N"><b>N</b><span>Rev it</span></a>
+    <a href="#drive" data-g="D"><b>D</b><span>Drive</span></a>
+    <a href="#make" data-g="M"><b>M</b><span>Make yours</span></a>
+  </div>
+  <button id="ess" type="button" aria-pressed="false"><span>Engine</span><b>start</b><b>stop</b></button>
+</nav>
+
+<div id="dash" aria-hidden="true">
+  <svg id="dial" viewBox="0 0 240 240" role="img" aria-label="Rev counter"><g id="ticks"></g><path id="arc" fill="none"/><g id="needle"><path d="M120 126 L117.6 118 L119.3 30 L120.7 30 L122.4 118 Z"/><circle cx="120" cy="120" r="9"/></g></svg>
+  <div class="read"><b id="gear">N</b><p><span id="kmh">0</span> km/h</p></div>
+  <button id="pedal" type="button"><i></i><i></i><i></i><i></i><span>Hold to rev</span></button>
+  <p id="alt"><span id="altv">217</span> m <em id="altp">Lahore</em></p>
+</div>
+
+<main>
+<section class="tr" id="park" data-k="0" data-h="1.35">
+  <div class="pan hero">
+    <div class="tx">
+      <h1>Shahrah N35</h1>
+      <p class="lead">A supercar for the highest paved border crossing on earth.</p>
+      <p>Thirty-five cars, built by hand in Lahore and proven on the 887 kilometres of the Karakoram Highway that climb through Pakistan.</p>
+      <div class="row"><button class="start" type="button" data-start><span>Start engine</span></button><p class="hint">Turns the sound on.<br>Or scroll and look around in silence.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="tr" data-k="1" data-h="1.5">
+  <div class="pan"><div class="tx">
+    <h2>Quiet outside</h2>
+    <p>No stripes and no wing. One line leaves the lamp, crosses the door and closes at the tail. The only ornament is the grille: a jaali, the pierced screen that has shaded Lahore’s palaces since Mughal times.</p>
+    <dl><div><dt>Length</dt><dd>4.39 m</dd></div><div><dt>Height</dt><dd>1.15 m</dd></div><div><dt>Wheelbase</dt><dd>2.80 m</dd></div></dl>
+  </div></div>
+</section>
+
+<section class="tr" data-k="2" data-h="1.5">
+  <div class="pan"><div class="tx">
+    <h2><span lang="ur" class="ur">شاہراہ</span> is Urdu for highway</h2>
+    <p>Say it shah-raah. The word is set in Nastaliq, the slanting script of Urdu poetry and shop signs, cut from solid steel and pressed into the tail by hand.</p>
+    <p>N35 is a road number. N-35 is the Karakoram Highway.</p>
+  </div></div>
+</section>
+
+<section class="tr" data-k="3" data-h="1.5">
+  <div class="pan"><div class="tx">
+    <h2>You sit in the middle</h2>
+    <p>Pakistan drives on the left. China drives on the right. At Khunjerab Pass, 4,693 metres up, the road changes sides at the border.</p>
+    <p>From the centre seat both sides look the same. Two friends sit just behind your shoulders, with their legs stretched out beside you.</p>
+  </div></div>
+</section>
+
+<section class="tr" data-k="4" data-h="1.5">
+  <div class="pan"><div class="tx">
+    <h2>Sewn like a football</h2>
+    <p>Well over half of the world’s hand-stitched footballs come from one city, Sialkot. A single ball takes 32 panels and 690 stitches.</p>
+    <p>Our wheel is sewn the same way: two needles, one waxed thread, 224 stitches, nothing glued.</p>
+    <dl><div><dt>Football</dt><dd>690 stitches</dd></div><div><dt>N35 wheel</dt><dd>224 stitches</dd></div></dl>
+  </div></div>
+</section>
+
+<section class="tr" data-k="5" data-h="1.6">
+  <div class="pan"><div class="tx">
+    <h2>Loud inside</h2>
+    <p>Pakistan paints its trucks like palaces. This car is painted too, where only you will ever see it: two peacocks, the Passu Cones, and the line that rides on the back of half the lorries in the country.</p>
+    <p class="say"><span lang="ur" class="ur">ہارن دو، راستہ لو</span><span>Give a horn, take the road.</span></p>
+  </div></div>
+</section>
+
+<section class="tr" data-k="6" data-h="1.5">
+  <div class="pan"><div class="tx">
+    <h2>Copper from Kasera Bazaar</h2>
+    <p>Behind Lahore’s old walls there is a market that has beaten copper and brass for more than a century. The heat shields around both turbos are hammered there, one dent at a time.</p>
+    <dl><div><dt>Engine</dt><dd>4.0-litre flat-plane V8</dd></div><div><dt>Turbos</dt><dd>Two</dd></div><div><dt>Shields</dt><dd>1.2 mm copper</dd></div></dl>
+  </div></div>
+</section>
+
+<section class="tr" id="numbers" data-k="7" data-h="1.7" data-dash="big">
+  <div class="pan rev"><div class="tx">
+    <h2>Put your foot down</h2>
+    <p>Hold the pedal<span class="key">, or the W key</span>. It idles at 950 and cuts at 8,600.</p>
+  </div></div>
+</section>
+
+<section class="tr" data-k="7" data-h="1.7">
+  <div class="pan"><div class="tx wide">
+    <h2>Thin air, full power</h2>
+    <p>At the top of the road the air is little more than half as thick. An engine without turbos would lose over a third of its power. Drag the car up the mountain and see what the N35 does about it.</p>
+    <div id="climb">
+      <label for="alti">Height above the sea <output id="alto">0 m</output></label>
+      <input id="alti" type="range" min="0" max="4693" value="0" step="1">
+      <div class="marks" aria-hidden="true"><span style="left:0">Karachi</span><span style="left:32%">Gilgit</span><span style="left:53.3%">Passu</span><span style="left:100%">Khunjerab</span></div>
+      <dl><div><dt>Air pressure</dt><dd id="c1">100%</dd></div><div><dt>Turbos squeeze it</dt><dd id="c2">2.1 times</dd></div><div><dt>N35</dt><dd id="c3">812 hp</dd></div><div><dt>Same engine, no turbos</dt><dd id="c4">470 hp</dd></div></dl>
+    </div>
+  </div></div>
+</section>
+
+<section class="tr" id="drive" data-k="8" data-h="1.5">
+  <div class="pan"><div class="tx">
+    <h2>The door goes up at dawn</h2>
+    <p>Every N35 leaves the garage under its own power and takes the long way home: north, up the Karakoram Highway, to the Chinese border and back.</p>
+  </div></div>
+</section>
+
+<section class="tr" data-k="9" data-k2="10" data-h="2" data-dash="small" data-alt="2500" data-place="Attabad tunnels">
+  <div class="pan"><div class="tx">
+    <h2>Five tunnels, windows down</h2>
+    <p>In January 2010 a landslide buried this road and dammed the Hunza River behind it. It took five years and about seven kilometres of tunnel to get past the new lake. They are very good tunnels to be loud in.</p>
+  </div></div>
+</section>
+
+<section class="tr" data-k="11" data-k2="12" data-h="2" data-dash="small" data-alt="2500" data-place="Passu">
+  <div class="pan low"><div class="tx">
+    <h2>Passu in October</h2>
+    <p>The poplars turn gold and the road runs straight at Tupopdan, 6,106 metres of rock teeth that everyone calls the Passu Cones.</p>
+  </div></div>
+</section>
+
+<section class="tr" data-k="13" data-h="1.7" data-dash="small" data-alt="4693" data-place="Khunjerab Pass">
+  <div class="pan low"><div class="tx">
+    <h2>Khunjerab, 4,693 metres</h2>
+    <p>The white gate is China. Nowhere else on earth does a paved road cross a border this high.</p>
+  </div></div>
+</section>
+
+<section class="tr" data-k="14" data-k2="15" data-h="2" data-dash="small" data-alt="2500" data-place="Passu, 11 pm">
+  <div class="pan low"><div class="tx">
+    <h2>Then home in the dark</h2>
+    <p>No street lights for hours. Only your lamps, the painted line and more stars than you are used to.</p>
+  </div></div>
+</section>
+
+<section class="solid" id="closer">
+  <h2>Look closer</h2>
+  <p class="sub">Seven things you would find with your fingers before you found them with your eyes.</p>
+  <div class="grid">
+    <button class="c8" type="button"><img src="img/g-seat.jpg" width="1440" height="810" loading="lazy" alt="Green car with the door open and a tan centre seat"><span>One seat in the middle, two behind it</span></button>
+    <button class="c4" type="button"><img src="img/g-wheel.jpg" width="1080" height="810" loading="lazy" alt="Silver five-spoke wheel with Shahrah lettering on the tyre"><span>Forged wheels, our own tread</span></button>
+    <button class="c4" type="button"><img src="img/g-grille.jpg" width="1080" height="810" loading="lazy" alt="Front grille cut as a pattern of eight-pointed stars"><span>The jaali grille, eight-pointed stars</span></button>
+    <button class="c4" type="button"><img src="img/g-badge.jpg" width="1080" height="810" loading="lazy" alt="Steel Urdu lettering on the green tail above the number plate"><span>The name, cut from solid steel</span></button>
+    <button class="c4" type="button"><img src="img/g-copper.jpg" width="1080" height="810" loading="lazy" alt="V8 engine with hammered copper heat shield"><span>Hammered copper around the turbo</span></button>
+    <button class="c8" type="button"><img src="img/g-art.jpg" width="1440" height="810" loading="lazy" alt="Truck art with peacocks and mountains painted inside the bonnet"><span>The painting nobody else sees</span></button>
+    <button class="c4" type="button"><img src="img/g-helm.jpg" width="1080" height="810" loading="lazy" alt="Steering wheel with yellow thread and an amber display"><span>224 stitches in yellow thread</span></button>
+  </div>
+</section>
+
+<section id="road">
+  <figure class="big"><img src="img/r-passu.jpg" width="1800" height="1000" loading="lazy" alt="The Karakoram Highway between golden poplars with the Passu Cones ahead"></figure>
+  <div class="board">
+    <h2>The road is real</h2>
+    <table>
+      <caption>Karakoram Highway <b>N-35</b></caption>
+      <tbody>
+        <tr><th scope="row">Khunjerab Pass</th><td lang="ur" class="ur">درہ خنجراب</td><td>4,693 m</td></tr>
+        <tr><th scope="row">Sost</th><td lang="ur" class="ur">سست</td><td>2,800 m</td></tr>
+        <tr><th scope="row">Passu</th><td lang="ur" class="ur">پسو</td><td>2,500 m</td></tr>
+        <tr><th scope="row">Gilgit</th><td lang="ur" class="ur">گلگت</td><td>1,500 m</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="facts">
+    <p><b>1,300 km</b>from Hasan Abdal in Punjab to Kashgar in China. 887 of them are in Pakistan.</p>
+    <p><b>1979</b>the year it was finished. Travellers were first allowed on it in 1986.</p>
+    <p><b>1,010 lives</b>were lost building it, about 810 Pakistani and 200 Chinese workers. Drive it with some respect.</p>
+  </div>
+  <div class="snaps">
+    <figure><img src="img/r-cones.jpg" width="1000" height="750" loading="lazy" alt="The sharp peaks of the Passu Cones above a grey river bed"><figcaption>Tupopdan, from the river side</figcaption></figure>
+    <figure><img src="img/r-snow.jpg" width="1000" height="750" loading="lazy" alt="Snow and cloud over Khunjerab Pass"><figcaption>Khunjerab under snow</figcaption></figure>
+    <figure><img src="img/r-gate.jpg" width="1000" height="750" loading="lazy" alt="The Chinese border gate at Khunjerab with a van on the road"><figcaption>The gate at the border</figcaption></figure>
+  </div>
+</section>
+
+<section class="tr" id="make" data-k="16" data-h="2.4" data-make>
+  <div class="pan make"><div class="tx">
+    <h2>Make it yours</h2>
+    <div class="tabs" role="tablist" aria-label="What to change">
+      <button role="tab" aria-selected="true" data-t="0" id="t0" aria-controls="o0">Paint</button><button role="tab" aria-selected="false" data-t="1" id="t1" aria-controls="o1" tabindex="-1">Wheels</button><button role="tab" aria-selected="false" data-t="2" id="t2" aria-controls="o2" tabindex="-1">Cabin</button><button role="tab" aria-selected="false" data-t="3" id="t3" aria-controls="o3" tabindex="-1">Plate</button>
+    </div>
+    <div id="o0" role="tabpanel" aria-labelledby="t0"></div>
+    <div id="o1" role="tabpanel" aria-labelledby="t1" hidden></div>
+    <div id="o2" role="tabpanel" aria-labelledby="t2" hidden></div>
+    <div id="o3" role="tabpanel" aria-labelledby="t3" hidden><label for="ptext">Up to 7 letters or numbers</label><input id="ptext" maxlength="7" value="N 35" autocomplete="off" spellcheck="false"></div>
+    <p class="price"><b id="price">$385,000</b><span id="spec">Chinar green, silver wheels, tan leather</span></p>
+    <p class="turn">Drag the car to turn it.</p>
+  </div></div>
+</section>
+
+<section class="solid white" id="specs">
+  <h2>The numbers</h2>
+  <div class="cols">
+    <table><caption>Speed</caption><tbody><tr><th scope="row">0 to 100 km/h</th><td>2.8 s</td></tr><tr><th scope="row">0 to 200 km/h</th><td>7.6 s</td></tr><tr><th scope="row">Top speed</th><td>342 km/h</td></tr><tr><th scope="row">100 km/h to a stop</th><td>30 m</td></tr></tbody></table>
+    <table><caption>Engine</caption><tbody><tr><th scope="row">Layout</th><td>4.0-litre flat-plane V8</td></tr><tr><th scope="row">Power</th><td>812 hp at 8,250 rpm</td></tr><tr><th scope="row">Torque</th><td>800 Nm from 4,000 rpm</td></tr><tr><th scope="row">Gearbox</th><td>7-speed, twin clutch</td></tr></tbody></table>
+    <table><caption>Body</caption><tbody><tr><th scope="row">Weight</th><td>1,340 kg</td></tr><tr><th scope="row">Seats</th><td>1 + 2</td></tr><tr><th scope="row">Size</th><td>4.39 × 2.24 × 1.15 m</td></tr><tr><th scope="row">Tyres</th><td>305/30 R21</td></tr></tbody></table>
+  </div>
+</section>
+
+<section class="tr" id="reserve" data-k="20" data-h="1.9">
+  <div class="pan book"><div class="tx">
+    <h2>Drive it before you buy it</h2>
+    <form id="form" novalidate>
+      <fieldset class="runs"><legend>Pick a drive</legend>
+        <label><input type="radio" name="run" value="Lahore, one morning" checked><span><b>Lahore, one morning</b>Garage tour and an hour on the Ring Road</span></label>
+        <label><input type="radio" name="run" value="Karakoram, four days"><span><b>Karakoram, four days</b>Gilgit to Khunjerab and back, you drive</span></label>
+      </fieldset>
+      <div class="two"><label>Name<input name="name" autocomplete="name" required></label><label>Email<input name="email" type="email" autocomplete="email" required></label></div>
+      <div class="two"><label>Date<input name="date" type="date" required></label><label>Car number<select name="no" id="no"></select></label></div>
+      <p id="err" role="alert"></p>
+      <button class="go" type="submit">Book the drive</button>
+    </form>
+    <div id="pass" hidden></div>
+  </div></div>
+</section>
+
+<section class="solid" id="ask">
+  <h2>Before you ask</h2>
+  <div class="faq">
+    <details><summary>Why only thirty-five?</summary><p>The road is N-35. It is also about as many bonnets as one truck artist can paint in two years.</p></details>
+    <details><summary>Can I choose what is painted under the bonnet?</summary><p>Yes. Send a village, a poem, a bird or a football club. The artist decides the rest, and that is part of the fun.</p></details>
+    <details><summary>Will it manage a broken road?</summary><p>The nose lifts 45 mm at the press of a button and stays up to 60 km/h. The Karakoram Highway taught us that one.</p></details>
+    <details><summary>Which side is the driver on?</summary><p>Neither. The seat is in the centre, so the same car is legal and easy to place in Lahore, London and Los Angeles.</p></details>
+    <details><summary>How long is the wait?</summary><p>Fourteen months from the first drawing to the drive north.</p></details>
+    <details><summary>Is this a real company?</summary><p>No. Shahrah is a design concept, so nothing can be ordered. The road, the places and the crafts in it are real.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p class="mark"><span lang="ur" class="ur">شاہراہ</span></p>
+  <p class="note">A design concept by <a href="https://portfolio1-hazel-seven.vercel.app">Muhammad Aawaiz Ijaz</a>, Lahore. The company, the car, its figures and its prices are invented. The road, the places and the crafts are real.</p>
+  <details class="credits"><summary>Credits</summary>
+    <p>Car body based on “Car Concept” by Eric Chadwick, Darmstadt Graphics Group, after Unity Fan’s Free Concept Car 004, from the Khronos glTF Sample Assets, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Changed here: new engine, grille, lettering, tyres, plate, paint and painted bonnet; the original logos were removed.</p>
+    <p>Photos from Unsplash: Muhammad Asif, Abdul Rafay, Hussain Ali, Hasnain Ayaz and Ahmed Raza.</p>
+    <p>Sound: V8 loops by CryHam, made with engine-sim, and a recorded Chrysler V8 idle by lonemonk on Freesound, both <a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>, cut and mixed here. Starter, doors, wind and tunnel echo made for this site.</p>
+    <p>Studio light from Poly Haven (CC0). Type: Overpass and Noto Nastaliq Urdu (OFL). Mesh decoder: meshoptimizer (MIT).</p>
+  </details>
+</footer>
+
+<dialog id="zoom"><img alt=""><p></p><button type="button" aria-label="Close picture">Close</button></dialog>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

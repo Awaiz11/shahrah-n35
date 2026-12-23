@@ -17,7 +17,7 @@ function table() {
   T.A = A; T.B = Bb;
 }
 async function model() {
-  let buf = await (await fetch('data/car.bin')).arrayBuffer(); if (new Uint8Array(buf, 0, 1)[0] === 31) buf = 'DecompressionStream' in window ? await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : await (await fetch('data/car-raw.bin')).arrayBuffer(); await MD.ready; const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)).trim()); let o = 4 + n;
+  let buf = await (await fetch('data/car.bin?v=5')).arrayBuffer(); if (new Uint8Array(buf, 0, 1)[0] === 31) buf = 'DecompressionStream' in window ? await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : await (await fetch('data/car-raw.bin?v=5')).arrayBuffer(); await MD.ready; const n = new DataView(buf).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n)).trim()); let o = 4 + n;
   const vb = new Uint8Array(h.n * h.stride), ib = new Uint8Array(h.i * 4); MD.decodeVertexBuffer(vb, h.n, h.stride, new Uint8Array(buf, o, h.vb)); o += h.vb; MD.decodeIndexBuffer(ib, h.i, 4, new Uint8Array(buf, o, h.ib)); Object.assign(NM, h.names); car = h; return { vb, ib };
 }
 function upload({ vb, ib }) {

@@ -121,7 +121,7 @@ function pace(dt) { // draw fewer pixels while things move on slower machines; t
   const g = S.gpu; if (g.length >= 7) { // the browser can time the graphics chip: aim straight for the right size
     const m = g.slice(-7).map(v => v[0]).sort((x, y) => x - y)[3], base = 2.4, r = S.res, k = Math.max(.5, m - base) / (r * r), goal = (S.half ? 1.15 : .56) * Math.max(12.5, Math.min(beat, 17)), want = Math.sqrt((goal - base) / k), least = base + k * .25; g.length = 0;
     if (want < r - .03) setRes(want); else if (want > r + .07 && coolT <= 0) { setRes(Math.min(want, r + .1)); coolT = .5; }
-    if (!S.half && least > 11.4) { if (++bad > 2) { S.half = true; bad = 0; coolT = 6; } } else if (S.half && least < 8.6 && coolT <= 0) { S.half = false; bad = 0; } else if (!S.half) bad = 0;
+    if (!S.half && least > 10.8) { if (++bad > 2) { S.half = true; bad = 0; coolT = 6; } } else if (S.half && least < 9 && coolT <= 0) { S.half = false; bad = 0; } else if (!S.half) bad = 0;
   }
   if (rn < 24 || rn % 12) return; let a = 0; for (const v of ring) a += v / 24; if (a < 25) { late = 0; if (!TIMED() && a < 17.6) { goodT += 12 * dt; if (goodT > 1.6 && S.res < top) { setRes(S.res + .04); goodT = 0; } } return; } goodT = 0;
   if (!TIMED() && S.res > .5) { top = S.res - .02; setRes(S.res - (a > 30 ? .14 : .08)); } else if (++late > 2 && !S.half) { S.half = true; late = 0; coolT = 8; } // an even 30 pictures a second beats an uneven 40

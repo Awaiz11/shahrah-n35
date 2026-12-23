@@ -1,6 +1,6 @@
 // Camera and light for every stop on the page. Names ending in m are for tall screens.
 export const shots = [
-  /* 0 hero    */ { p: [2.75, .62, 7.6], pm: [3.2, 1.0, 11.4], t: [-.55, 1.12, 0], tm: [.78, .95, 0], f: 34.5, fm: 48, sign: 1, over: .16, side: .32, sz: -4, sx: -.08, sxm: 0, sym: -.30 },
+  /* 0 hero    */ { p: [2.75, .62, 7.6], pm: [3.2, 1.0, 11.4], t: [-.55, 1.12, 0], tm: [.78, .95, 0], f: 34.5, fm: 48, sign: 1, over: .16, side: .32, sz: -4, sx: -.08, sxm: 0, sym: -.38 },
   /* 1 shape   */ { p: [8.0, 1.10, .9], pm: [7.3, 1.5, 1.2], t: [0, .62, .05], f: 30, fm: 64, sign: .5, over: .05, side: .12, sweep: 1.3, sz: 0, sx: -.27, sxm: 0, sym: -.30 },
   /* 2 tail    */ { p: [-2.7, 1.0, -6.1], pm: [-2.9, 1.3, -8.2], t: [-.1, .66, -.9], f: 27, fm: 40, sign: 0, over: .3, side: .4, sz: 4, sx: -.24, sxm: 0, sym: -.30 },
   /* 3 seat    */ { p: [4.7, 2.15, 3.8], pm: [5.4, 2.8, 5.0], t: [.1, .58, .1], f: 32, fm: 60, sign: .7, over: .5, side: .34, door: 1, sx: -.27, sxm: 0, sym: -.28 },

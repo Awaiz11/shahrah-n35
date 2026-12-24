@@ -117,7 +117,7 @@ in vec3 vP,vN,vR,vNr,vD; in vec2 vUV; in float vA; flat in int vMat; out vec4 o;
 void main(){ if(vP.y<0.) discard; vec3 E=vec3(uEye.x,-uEye.y,uEye.z),N=normalize(vN),V=normalize(E-vP); float nv=clamp(abs(dot(N,V)),0.,1.); vec3 R=reflect(-V,N); vec4 A=uA[vMat]; bool p=vMat==${NM.paint}; vec3 alb=p?mix(uPb,uPa,nv):A.rgb; float F=.04+.96*pow(1.-nv,5.); vec3 e=vMat==${NM.head}?vec3(.8,.9,1.)*uGlow.x:vMat==${NM.brake}?vec3(1.,.035,.018)*uGlow.y:vec3(0.);
  vec3 La,Lb; rects(vP,R,.05,.32,La,Lb); vec3 s=envL(R,1.5)+La+signs(vP,R,.1); vec3 c=p?alb*((envL(N,3.)+Lb)*vA+vD*.5)*1.1+s*F*vA:alb*(1.-A.a)*vD+s*mix(vec3(F),alb,A.a)*vA; if(vMat==${NM.glass}) c=s*F; o=give(c+e,1.); }`;
 export const depthFS = `void main(){}`;
-export const planeVS = LU + `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; uniform mat4 uVP; out vec3 vP,vD; flat out vec3 vG; void main(){ vP=aP; vG=aN; vD=(aN.y>.5?dl(aP,aN):irr(aN)+dl(aP,aN))+fire(aP,aN)*(aN.y>.5?.55:.2); gl_Position=uVP*vec4(aP,1.); }`;
+export const planeVS = LU + `layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; uniform mat4 uVP; out vec3 vP,vD; flat out vec3 vG; void main(){ vP=aP; vG=aN; vD=(aN.y>.5?dl(aP,aN):irr(aN)+dl(aP,aN))+fire(aP,aN)*(aN.y>.5?1.25:1.1); gl_Position=uVP*vec4(aP,1.); }`;
 export const floorFS = () => LIGHT + `
 in vec3 vP,vD; flat in vec3 vG; out vec4 o; uniform sampler2D uTex,uRef; uniform vec2 uRes; uniform float uRefOn,uRefL;
 void main(){ vec3 V=normalize(uEye-vP); vec3 t=texture(uTex,vP.xz*.21).rgb,t2=texture(uTex,vP.xz*.057+.37).rgb; float alb=mix(t.r,t2.r,.45); alb=alb*alb*.24; float gl=mix(t.g,t2.g,.4);

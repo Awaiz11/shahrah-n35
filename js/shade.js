@@ -145,4 +145,6 @@ export const postFS = aa => `in vec2 vT; out vec4 o; uniform sampler2D uT; unifo
 void main(){ vec2 vS=min(vT*uVs,uVs-uPx*.75); vec3 c=${aa ? 'clean(vS)' : 'textureLod(uT,vS,0.).rgb'};
  vec2 q=vT-.5; c*=1.-uVig*dot(q,q)*1.25; float n=fract(sin(dot(gl_FragCoord.xy+fract(uTime)*61.,vec2(12.9898,78.233)))*43758.5453)-.5; c+=n*.018*(1.-.5*L(c)); c=mix(c,uFlashC,uFlash);
  float x=uSb.x>.5?vT.y:vT.x,a=x<uSa.z?mix(uSa.x,uSa.y,x/uSa.z):uSa.y*(1.-smoothstep(uSa.z,uSa.w,x)); c=mix(c,vec3(.035,.039,.043),a*uSb.y); o=vec4(c*uFade,1.); }`;
+// stretch a small picture over the whole canvas, a little crisper than plain smoothing
+export const upFS = `in vec2 vT; out vec4 o; uniform sampler2D uT; uniform vec4 uS; void main(){ vec2 p=vT*uS.xy-.5,i=floor(p),f=p-i; f=mix(f,f*f*(3.-2.*f),.55); p=clamp(i+f+.5,vec2(.5),uS.xy-.5); o=vec4(textureLod(uT,p*uS.zw,0.).rgb,1.); }`;
 export const copyFS = `in vec2 vT; out vec4 o; uniform sampler2D uT; uniform float uW; void main(){ o=vec4(textureLod(uT,vT,0.).rgb,uW); }`;

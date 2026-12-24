@@ -7,7 +7,7 @@ import { road } from './road.js';
 const NM = G.NM, q = new URLSearchParams(location.search), rad = Math.PI / 180, mix = (a, b, t) => a + (b - a) * t, cl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 export const lin = h => [1, 3, 5].map(i => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; });
 export const S = { ready: false, k: 0, sound: 0, rpm: 0, speed: 0, travel: 0, spin: 0, steer: 0, on: 0, gas: 0, paint: ['#0d4a30', '#04170f'], leather: '#8a4a1f', rim: 0, caliper: '#b8221c', turn: 0, tilt: 0, px: 0, py: 0, flash: 0, still: 0, scale: 1, shots: [], live: true, drawn: 0, lamp: [1, 1, 1], bob: 0, pitch: 0, roll: 0, shake: 0, plate: 0, gpu: [], shade: [0, 0, .3, .6, 0, 0] };
-const N = innerWidth; let gl, cv, P = {}, T = {}, B = {}, car, W = 0, H = 0, FW = 0, FH = 0, RT, RF, RQ, SH, ACC, t0 = 0, dirty = 1, lastKey = '', idle = 0, env = {}, SHC = {}, envNow = 'studio', dpr = 1;
+const N = innerWidth; let gl, cv, P = {}, T = {}, B = {}, car, W = 0, H = 0, FW = 0, FH = 0, RT, RF, RQ, PT, SH, ACC, t0 = 0, dirty = 1, lastKey = '', idle = 0, env = {}, SHC = {}, envNow = 'studio', dpr = 1;
 const WH = [[.9755, .3838, 1.4857, 1], [-.9767, .3838, 1.4857, -1], [.9825, .3838, -1.3141, 1], [-.9817, .3838, -1.3141, -1]];
 
 function table() {
@@ -31,7 +31,7 @@ function upload({ vb, ib }) {
 function programs() {
   const p = (k, v, f) => P[k] = program(gl, v, f, k);
   const R = '#define ROAD\n'; for (const [k, v, f] of [['paint', G.carVS(0), G.paintFS()], ['solid', G.carVS(0), G.solidFS()], ['solidW', G.carVS(1), G.solidFS()], ['glass', G.carVS(0), G.glassFS()]]) { p(k, v, f); p(k + 'R', v, R + f); }
-  p('lite', G.carVS(0), G.liteFS()); p('liteW', G.carVS(1), G.liteFS()); p('dep', G.carVS(0, 0), G.depthFS); p('depW', G.carVS(1, 0), G.depthFS); p('floor', G.planeVS, G.floorFS()); p('room', G.planeVS, G.roomFS()); p('glow', G.glowVS, G.glowFS); p('post', G.quadVS, G.postFS(1)); p('out', G.quadVS, G.postFS(0)); p('copy', G.quadVS, G.copyFS);
+  p('lite', G.carVS(0), G.liteFS()); p('liteW', G.carVS(1), G.liteFS()); p('dep', G.carVS(0, 0), G.depthFS); p('depW', G.carVS(1, 0), G.depthFS); p('floor', G.planeVS, G.floorFS()); p('room', G.planeVS, G.roomFS()); p('glow', G.glowVS, G.glowFS); p('post', G.quadVS, G.postFS(1)); p('out', G.quadVS, G.postFS(0)); p('copy', G.quadVS, G.copyFS); p('up', G.quadVS, G.upFS);
 }
 export const dash = document.createElement('canvas'); dash.width = 1024; dash.height = 256;
 export async function start(canvas, hooks = {}) {
@@ -46,7 +46,7 @@ export const later = async (k) => { if (env[k]) return; env[k] = 'load'; env[k] 
 function shadowMap() { const t = gl.createTexture(), f = gl.createFramebuffer(), X = gl.TEXTURE_2D; gl.bindTexture(X, t); gl.texStorage2D(X, 1, gl.DEPTH_COMPONENT24, 1024, 1024); gl.texParameteri(X, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(X, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); gl.texParameteri(X, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(X, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(X, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(X, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, X, t, 0); gl.drawBuffers([gl.NONE]); return { t, f, key: '' }; }
 export function size() {
   dpr = Math.min(devicePixelRatio || 1, innerWidth < 800 ? 2 : 1.5); const s = +(q.get('q') || 0) || S.scale, w = S.force ? S.force[0] : Math.max(2, Math.round(innerWidth * dpr * s)), h = S.force ? S.force[1] : Math.max(2, Math.round(innerHeight * dpr * s)); if (w === W && h === H) return; W = FW = w; H = FH = h; cv.width = W; cv.height = H;
-  for (const r of [RT, RF, RQ, ACC]) r && r.free(); RT = target(gl, W, H); RF = target(gl, Math.max(2, W >> 1), Math.max(2, H >> 1), { mip: true }); RQ = target(gl, Math.max(2, W >> 2), Math.max(2, H >> 2), { mip: true }); ACC = null; dirty = 1;
+  for (const r of [RT, RF, RQ, PT, ACC]) r && r.free(); PT = target(gl, W, H, { depth: false }); RT = target(gl, W, H); RF = target(gl, Math.max(2, W >> 1), Math.max(2, H >> 1), { mip: true }); RQ = target(gl, Math.max(2, W >> 2), Math.max(2, H >> 2), { mip: true }); ACC = null; dirty = 1;
 }
 export const wake = () => { idle = 0; dirty = 1; };
 export const repaint = () => { table(); wake(); };
@@ -100,9 +100,10 @@ function draw(o, jx = 0, jy = 0, fin = true, sc = 1) {
   g.blendFunc(g.ONE, g.ONE); g.disable(g.DEPTH_TEST); if (o.head > .02) for (const s of [1, -1]) { const p = [s * .66, .655, 2.235], d = V.nrm(V.sub(o.p, p)), c = cl(d[2] * 1.15); if (c > 0) glow(vp, p, (.35 + .55 * c * c) * o.head * o.gl, V.mul([.62, .78, 1], .75 * o.head * c)); } if (o.brake > .02) for (const s of [1, -1]) { const p = [s * .4775, .964, -1.63], d = V.nrm(V.sub(o.p, p)), c = cl(-d[2] * 1.2); if (c > 0) glow(vp, p, (.22 + .25 * o.brake) * o.gl, V.mul([1, .07, .04], .5 * o.brake * c)); }
   g.disable(g.BLEND); g.invalidateFramebuffer(g.FRAMEBUFFER, [g.DEPTH_ATTACHMENT]); if (fin) post(RT.t, o, 1, sc);
 }
-function post(t, o, aa, sc = 1) { // the canvas itself gets smaller while things move, the browser stretches it
-  const g = gl, w = Math.round(W * sc), h = Math.round(H * sc); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } g.disable(g.DEPTH_TEST); g.bindVertexArray(B.none); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, w, h);
+function post(t, o, aa, sc = 1) { // while things move the picture is made small and stretched here: resizing the canvas itself stops the page for 10 to 30 ms
+  const g = gl, w = Math.round(W * sc), h = Math.round(H * sc), up = sc < .97; g.disable(g.DEPTH_TEST); g.bindVertexArray(B.none); g.bindFramebuffer(g.FRAMEBUFFER, up ? PT.f : null); g.viewport(0, 0, w, h);
   const u = P[aa ? 'post' : 'out'].use(), d = S.shade; g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, t); g.uniform1i(u.uT, 0); g.uniform2f(u.uPx, 1 / W, 1 / H); g.uniform2f(u.uVs, w / W, h / H); g.uniform1f(u.uTime, S.shake || S.speed ? clock % 10 : .5); g.uniform1f(u.uFade, S.fade ?? 1); g.uniform1f(u.uFlash, cl(S.flash)); g.uniform3fv(u.uFlashC, S.flashC || [1, .98, .94]); g.uniform1f(u.uVig, .75); g.uniform4f(u.uSa, d[0], d[1], d[2], d[3]); g.uniform2f(u.uSb, d[4], d[5]); g.drawArrays(g.TRIANGLES, 0, 3);
+  if (up) { const v = P.up.use(); g.bindFramebuffer(g.FRAMEBUFFER, null); g.viewport(0, 0, W, H); g.bindTexture(g.TEXTURE_2D, PT.t); g.uniform1i(v.uT, 0); g.uniform4f(v.uS, w, h, 1 / W, 1 / H); g.drawArrays(g.TRIANGLES, 0, 3); }
 }
 const R2 = i => { const a = (.5 + i * .7548776662) % 1, b = (.5 + i * .5698402910) % 1; return [a - .5, b - .5]; };
 function settle(o, i) { // quiet frames add up to a film-quality still

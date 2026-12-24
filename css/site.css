@@ -282,3 +282,5 @@ footer .mark .ur{display:inline-block}
 .flat #park{background:linear-gradient(90deg,rgba(20,21,22,.84),rgba(20,21,22,.08) 60%)}
 .flat .pan{position:relative;inset:auto;opacity:1!important;visibility:visible;padding-top:12vh;padding-bottom:12vh}
 .shy{visibility:hidden}
+/* some phones cut the 3D picture short under a fully opaque section, so these are not quite square there */
+@media (pointer:coarse){.solid,#road,footer{border-radius:1px}}

@@ -125,7 +125,7 @@ const setRes = v => { v = cl(Math.round(v * 50) / 50, .5, 1); if (v !== S.res) {
 function pace(dt) { // draw fewer pixels while things move on slower machines; the still picture is always full size
   idleN = S.drawn === drawn ? idleN + 1 : 0; drawn = S.drawn; const ms = dt * 1000; if (ms > 400) return; if (idleN > 2) { if (ms > 5 && ms < 20) beat += (ms - beat) * .05; return; } ring[rn++ % 24] = Math.min(ms, 110); coolT -= dt;
   const g = S.gpu; if (g.length >= 7) { // the browser can time the graphics chip: aim straight for the right size
-    const m = g.slice(-7).map(v => v[0]).sort((x, y) => x - y)[3], base = 2.4, r = S.res, k = Math.max(.5, m - base) / (r * r), goal = (S.half ? 1.15 : .56) * Math.max(12.5, Math.min(beat, 17)), want = Math.sqrt((goal - base) / k), least = base + k * .25; g.length = 0;
+    const m = g.slice(-7).map(v => v[0]).sort((x, y) => x - y)[3], base = 2.4, r = S.res, k = Math.max(.5, m - base) / (r * r), goal = (S.half ? 1.15 : .53) * Math.max(12.5, Math.min(beat, 17)), want = Math.sqrt((goal - base) / k), least = base + k * .25; g.length = 0;
     if (want < r - .03) setRes(want); else if (want > r + .07 && coolT <= 0) { setRes(Math.min(want, r + .1)); coolT = .5; }
     if (!S.half && least > 10.8) { if (++bad > 2) { S.half = true; bad = 0; coolT = 6; } } else if (S.half && least < 9 && coolT <= 0) { S.half = false; bad = 0; } else if (!S.half) bad = 0;
   }

@@ -9,14 +9,14 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, small = () 
 
 // ---------- where are we on the page ----------
 const tracks = $$('.tr').map(el => ({ el, pan: $('.pan', el), k: +el.dataset.k, k2: +(el.dataset.k2 ?? el.dataset.k), h: +el.dataset.h, dash: el.dataset.dash, alt: +el.dataset.alt || 217, place: el.dataset.place || 'Lahore', o: -1 }));
-const solids = $$('.solid, #road, footer'); let vh = 1, cover = [], marks = [], y = 0, stop = tracks[0], kT = 0, k = 0, jump = false;
+const solids = $$('.solid, #road, footer'); let flat = false, vh = 1, cover = [], marks = [], y = 0, stop = tracks[0], kT = 0, k = 0, jump = false;
 tracks.forEach(t => { if (t.dash === 'small') t.pan.classList.add('hasdash'); });
 function measure() {
   const H = innerHeight; if (small() && vh > 1 && Math.abs(H - vh) < 130 && measure.w === innerWidth) return; vh = H; measure.w = innerWidth; S.shade = small() ? [.94, .78, .34, .64, 1, 1] : [.66, .42, .26, .58, 0, 1]; // the phone's address bar must not make the page jump
   tracks.forEach(t => t.el.style.height = Math.round(t.h * vh) + 'px'); const Y = scrollY;
   tracks.forEach((t, i) => { t.a = t.el.getBoundingClientRect().top + Y; t.b = t.a + t.el.offsetHeight - vh; }); tracks.forEach((t, i) => { const n = tracks[i + 1]; t.near = n && n.a - t.b < vh * 1.05; });
   cover = []; for (const e of solids) { const r = e.getBoundingClientRect(), c = [r.top + Y, r.bottom + Y], l = cover.at(-1); if (l && c[0] - l[1] < 4) l[1] = c[1]; else cover.push(c); }
-  marks = ['park', 'numbers', 'drive', 'make', 'reserve'].map((id, i) => ['PNDMR'[i], $('#' + id).getBoundingClientRect().top + Y]);
+  marks = ['park', 'numbers', 'drive', 'make', 'reserve'].map((id, i) => ['PNDMR'[i], $('#' + id).getBoundingClientRect().top + Y]).filter(m => !flat || m[0] !== 'N');
 }
 const covered = () => cover.some(([a, b]) => y >= a - 2 && y + vh <= b + 2);
 function place() { // scroll position -> camera position
@@ -134,7 +134,7 @@ function pace(dt) { // draw fewer pixels while things move on slower machines; t
 }
 let late = 0, timed = false; const TIMED = () => timed ||= S.gpu.length > 0;
 function tick(t) {
-  requestAnimationFrame(tick); if (document.hidden) { last = t; return; } const raw = (t - last) / 1000 || .016, dt = Math.min(.05, raw); last = t; y = scrollY; place(); setGear(); const cov = covered(); if (!booted) return; S.live = !cov; if (!cov) pace(raw);
+  requestAnimationFrame(tick); if (document.hidden) { last = t; return; } if (flat) { y = scrollY; setGear(); return; } const raw = (t - last) / 1000 || .016, dt = Math.min(.05, raw); last = t; y = scrollY; place(); setGear(); const cov = covered(); if (!booted) return; S.live = !cov; if (!cov) pace(raw);
   const far = Math.abs(kT - k); if (jump || far > 3.2 || cov) { k = kT; jump = false; } else k += (kT - k) * (1 - Math.exp(-dt * (stop.k === 16 ? 3.4 : 7.5))); if (Math.abs(kT - k) < .0004) k = kT; S.k = k;
   const i = Math.floor(k), f = k - i, B = shots[i + 1], set = (f < .5 || !B ? shots[i] : B).set || 'garage', road = set !== 'garage' && !cov, now = X.now() || {};
   let fade = 1, flash = 0; if (B && B.cut && f > 0) { const d = Math.abs(f - .5); if (i === 8) { flash = 1 - ss(.02, f < .5 ? .30 : .22, d); S.flashC = [.93, .96, 1]; } else fade = ss(.03, .20, d); } S.fade = fade; S.flash = flash;
@@ -157,7 +157,7 @@ function tick(t) {
 async function boot() {
   measure(); addEventListener('resize', () => { measure(); }); if (location.hash.length > 1) { const t = document.getElementById(location.hash.slice(1)); if (t) scrollTo(0, t.getBoundingClientRect().top + scrollY + 2); } tracks.forEach(t => { t.pan.inert = true; }); requestAnimationFrame(tick);
   const bar = $('#waitbar i'), wait = $('#wait'); S.lamp = [0, 0, 0];
-  try { await X.start($('#gl'), { progress: v => bar.style.transform = `scaleX(${v.toFixed(2)})` }); } catch (e) { console.warn(e); body.classList.add('flat'); $('#gl').style.backgroundImage = 'url(img/share.jpg)'; wait.classList.add('done'); tracks.forEach(t => { t.pan.inert = false; t.el.style.height = ''; }); return; }
+  try { await X.start($('#gl'), { progress: v => bar.style.transform = `scaleX(${v.toFixed(2)})` }); } catch (e) { console.warn(e); flat = true; body.classList.add('flat'); $('.hint').textContent = 'Your browser cannot draw the car in 3D, so this is a still picture.'; links.forEach(l => l.dataset.g === 'N' && (l.style.visibility = 'hidden')); $('#gl').style.backgroundImage = 'url(img/share.jpg)'; wait.classList.add('done'); tracks.forEach(t => { t.pan.inert = false; t.el.style.height = ''; }); measure(); return; }
   X.warm(0); screen(); { X.bench(0, 3); const ms = X.bench(0, 6); S.res = ms > 14 ? cl(Math.sqrt(Math.max(.2, (12.5 - 4) / Math.max(1, ms - 4))), .5, 1) : 1; } y = scrollY; place(); k = kT; S.k = k; booted = true; intro = calm ? -1 : 0; if (calm) S.lamp = [1, 1, 1]; S.live = !covered(); wait.classList.add('done'); setTimeout(() => wait.remove(), 700);
   const idle = f => (window.requestIdleCallback || (g => setTimeout(g, 400)))(f, { timeout: 2500 }), sm = innerWidth <= 800 || X.mark().gl.getParameter(X.mark().gl.MAX_TEXTURE_SIZE) < 8192;
   setTimeout(async () => { await Promise.all([X.later('passu'), X.later('snow'), X.later('night')]); await X.roadLoad(sm); measure(); for (const q of [9, 11, 13, 14]) await new Promise(r => idle(() => requestAnimationFrame(() => { X.warm(q); r(); }))); A.fetchSound().catch(() => 0); document.fonts?.ready.then(plate); }, intro < 0 ? 300 : 2500);

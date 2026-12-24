@@ -31,15 +31,23 @@ export function tex2D(gl, im, o = {}) {
   if (o.aniso) { const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(T, e.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(o.aniso, gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); }
   return t;
 }
+// big pictures go to the graphics chip in strips, one per frame, so the page never stops for them
+export const haste = { on: false }; export const nap = () => haste.on || document.hidden ? Promise.resolve() : new Promise(r => requestAnimationFrame(() => r()));
+export async function texSlow(gl, blob, o = {}) {
+  const im = await createImageBitmap(await blob, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), w = im.width, h = im.height, T = gl.TEXTURE_2D, t = gl.createTexture(), n = Math.max(8, Math.ceil((o.step || 196608) / w)); gl.bindTexture(T, t); gl.texStorage2D(T, Math.floor(Math.log2(Math.max(w, h))) + 1, gl.RGBA8, w, h);
+  gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); const m = o.wrap || gl.CLAMP_TO_EDGE; gl.texParameteri(T, gl.TEXTURE_WRAP_S, o.wrapS || m); gl.texParameteri(T, gl.TEXTURE_WRAP_T, m); const e = o.aniso && gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(T, e.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(o.aniso, gl.getParameter(e.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+  for (let y = 0; y < h; y += n) { await nap(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(T, t); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, y); gl.texSubImage2D(T, 0, 0, y, w, Math.min(n, h - y), gl.RGBA, gl.UNSIGNED_BYTE, im); gl.pixelStorei(gl.UNPACK_SKIP_ROWS, 0); }
+  im.close(); await nap(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(T, t); gl.generateMipmap(T); return t;
+}
 export async function texArray(gl, src, n, s) {
   const im = await picture(src), T = gl.TEXTURE_2D_ARRAY, t = gl.createTexture(); gl.bindTexture(T, t); gl.texStorage3D(T, Math.log2(s) + 1, gl.RGBA8, s, s, n);
   for (let i = 0; i < n; i++) { const b = await createImageBitmap(im, 0, i * s, s, s, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); gl.bindTexture(T, t); gl.texSubImage3D(T, 0, 0, 0, i, s, s, 1, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); }
   gl.bindTexture(T, t); gl.generateMipmap(T); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(T, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(T, gl.TEXTURE_WRAP_T, gl.REPEAT);
   const e = gl.getExtension('EXT_texture_filter_anisotropic'); if (e) gl.texParameterf(T, e.TEXTURE_MAX_ANISOTROPY_EXT, 4); im.close(); return t;
 }
-export async function cube(gl, src) {
+export async function cube(gl, src, slow) {
   const im = await picture(src), T = gl.TEXTURE_CUBE_MAP, t = gl.createTexture(), Z = [256,128,64,32,16,8]; gl.bindTexture(T, t); gl.texStorage2D(T, 6, gl.RGBA8, 256, 256); let y = 0;
-  for (let m = 0; m < 6; m++) { const n = Z[m]; for (let f = 0; f < 6; f++) { const b = await createImageBitmap(im, f * n, y, n, n, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); gl.bindTexture(T, t); gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, m, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); } y += n; }
+  for (let m = 0; m < 6; m++) { const n = Z[m]; for (let f = 0; f < 6; f++) { if (slow && (m < 1 || m < 3 && !f)) await nap(); const b = await createImageBitmap(im, f * n, y, n, n, { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); gl.bindTexture(T, t); gl.texSubImage2D(gl.TEXTURE_CUBE_MAP_POSITIVE_X + f, m, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, b); b.close(); } y += n; }
   gl.bindTexture(T, t); gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, gl.LINEAR); im.close(); return t;
 }
 export function target(gl, w, h, o = {}) {

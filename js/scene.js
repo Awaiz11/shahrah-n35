@@ -1,5 +1,5 @@
 // Shahrah N35: the live scene. Plain WebGL2, no 3D library.
-import { M, V, program, picture, tex2D, texArray, cube, target } from './gl.js';
+import { M, V, program, picture, tex2D, texArray, cube, haste, target } from './gl.js';
 import * as G from './shade.js';
 import { MeshoptDecoder as MD } from './meshopt.js';
 import { road } from './road.js';
@@ -41,8 +41,8 @@ export async function start(canvas, hooks = {}) {
   SHC = meta; upload(m); programs(); table(); T.dash = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, T.dash); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, 1024, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); T.none = tex2D(gl, new ImageData(new Uint8ClampedArray([0, 0, 0, 255]), 1, 1), { mip: false });
   SH = shadowMap(); road.init(gl, { P, T, env, S }); size(); addEventListener('resize', () => { size(); wake(); }); S.ready = true; hooks.ready && hooks.ready(); if (!q.has('shot')) requestAnimationFrame(loop);
 }
-export const roadLoad = small => road.load(small).then(() => wake()); export const roadOK = () => road.ok();
-export const later = async (k) => { if (env[k]) return; env[k] = 'load'; env[k] = await cube(gl, `img/env-${k}.webp`); wake(); };
+export const roadLoad = small => road.load(small).then(() => wake()); export const rush = () => { haste.on = true; }; export const roadOK = () => road.ok();
+export const later = async (k) => { if (env[k]) return; env[k] = 'load'; try { env[k] = await cube(gl, `img/env-${k}.webp`, true); wake(); } catch (e) { delete env[k]; throw e; } };
 function shadowMap() { const t = gl.createTexture(), f = gl.createFramebuffer(), X = gl.TEXTURE_2D; gl.bindTexture(X, t); gl.texStorage2D(X, 1, gl.DEPTH_COMPONENT24, 1024, 1024); gl.texParameteri(X, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(X, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL); gl.texParameteri(X, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(X, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(X, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(X, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, X, t, 0); gl.drawBuffers([gl.NONE]); return { t, f, key: '' }; }
 export function size() {
   dpr = Math.min(devicePixelRatio || 1, innerWidth < 800 ? 2 : 1.5); const s = +(q.get('q') || 0) || S.scale, w = S.force ? S.force[0] : Math.max(2, Math.round(innerWidth * dpr * s)), h = S.force ? S.force[1] : Math.max(2, Math.round(innerHeight * dpr * s)); if (w === W && h === H) return; W = FW = w; H = FH = h; cv.width = W; cv.height = H;
@@ -126,7 +126,7 @@ function loop(t) {
   if (mv || dirty || key !== lastKey) { idle = 0; lastKey = key; dirty = 0; const q = TQ && tq.length < 5 && gl.createQuery(); if (q) gl.beginQuery(TQ.TIME_ELAPSED_EXT, q); draw(o, 0, 0, true, S.res || 1); if (q) { gl.endQuery(TQ.TIME_ELAPSED_EXT); tq.push([q, S.res]); } while (tq.length && gl.getQueryParameter(tq[0][0], gl.QUERY_RESULT_AVAILABLE)) { const [z, r] = tq.shift(), ms = gl.getQueryParameter(z, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(z); if (ms < 300 && !gl.getParameter(TQ.GPU_DISJOINT_EXT)) S.gpu.push([ms, r]); } S.drawn++; return; } idle++; if (idle > 8 && idle <= 32 && !S.nostill) settle(o, idle - 9);
 }
 // compile the shaders of a view before it is needed, without showing it
-export function warm(k) { const a = S.k, b = S.speed; S.speed = 20; const o = state(k); o.hood = o.hood || .5; draw(o, 0, 0, false, .2); S.k = a; S.speed = b; dirty = 1; }
+export function warm(k) { const a = S.k, b = S.speed, c = S.flame; S.speed = 20; S.flame = .4; const o = state(k); o.hood = o.hood || .5; o.head = Math.max(.1, o.head); draw(o, 0, 0, false, .2); S.k = a; S.speed = b; S.flame = c; dirty = 1; }
 function upload2(key, c, mip) { if (!T[key]) { T[key] = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, T[key]); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); } gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T[key]); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); if (mip) { gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); } wake(); }
 export const dashUpload = () => upload2('dash', dash), plateUpload = c => upload2('plate', c, true);
 export const mark = () => ({ gl, W, H, P, RT, car });

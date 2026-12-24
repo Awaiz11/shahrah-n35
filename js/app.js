@@ -16,6 +16,7 @@ function measure() {
   tracks.forEach(t => t.el.style.height = Math.round(t.h * vh) + 'px'); const Y = scrollY;
   tracks.forEach((t, i) => { t.a = t.el.getBoundingClientRect().top + Y; t.b = t.a + t.el.offsetHeight - vh; }); tracks.forEach((t, i) => { const n = tracks[i + 1]; t.near = n && n.a - t.b < vh * 1.05; });
   cover = []; for (const e of solids) { const r = e.getBoundingClientRect(), c = [r.top + Y, r.bottom + Y], l = cover.at(-1); if (l && c[0] - l[1] < 4) l[1] = c[1]; else cover.push(c); }
+  for (const p of shy) { const r = p.el.getBoundingClientRect(); p.y = r.top + Y; p.h = r.height; }
   marks = ['park', 'numbers', 'drive', 'make', 'reserve'].map((id, i) => ['PNDMR'[i], $('#' + id).getBoundingClientRect().top + Y]).filter(m => !flat || m[0] !== 'N');
 }
 const covered = () => cover.some(([a, b]) => y >= a - 2 && y + vh <= b + 2);
@@ -118,6 +119,11 @@ form.addEventListener('submit', e => { e.preventDefault(); const bad = [], f = f
 // ---------- pictures ----------
 const zoom = $('#zoom'); $$('.grid button').forEach(b => b.addEventListener('click', () => { const i = $('img', b), z = $('img', zoom); z.src = i.currentSrc || i.src; z.alt = i.alt; $('p', zoom).textContent = $('span', b).textContent; zoom.showModal(); })); zoom.addEventListener('click', e => { if (e.target === zoom || e.target.closest('button')) zoom.close(); });
 
+// The photos further down are drawn one by one before they come into view: all at once they stop the page for half a second.
+const shy = $$('.solid img, #road img').map(el => { el.classList.add('shy'); return { el, y: 0, h: 0 }; }); let shyT = 0;
+const bare = p => { shy.splice(shy.indexOf(p), 1); p.el.loading = 'eager'; const f = () => p.el.classList.remove('shy'); p.el.decode ? p.el.decode().then(f, f) : f(); };
+function photos(dt) { if (!shy.length) return; shyT -= dt; let n = null, m = Math.min(2.6 * vh, 2700); for (const p of [...shy]) { const d = p.y > y + vh ? p.y - y - vh : y > p.y + p.h ? y - p.y - p.h : 0; if (d < vh * .3) bare(p); else if (d < m) { m = d; n = p; } } if (n && shyT <= 0 && shy.includes(n)) { bare(n); shyT = .16; } }
+
 // ---------- one tick ----------
 let last = 0, drawn = 0, coolT = 0, goodT = 0, top = 1, prevO = {}, booted = false, intro = -1;
 const ring = new Float32Array(24); let rn = 0, bad = 0, idleN = 9, beat = 16.7;
@@ -134,7 +140,7 @@ function pace(dt) { // draw fewer pixels while things move on slower machines; t
 }
 let late = 0, timed = false; const TIMED = () => timed ||= S.gpu.length > 0;
 function tick(t) {
-  requestAnimationFrame(tick); if (document.hidden) { last = t; return; } if (flat) { y = scrollY; setGear(); return; } const raw = (t - last) / 1000 || .016, dt = Math.min(.05, raw); last = t; y = scrollY; place(); setGear(); const cov = covered(); if (!booted) return; S.live = !cov; if (!cov) pace(raw);
+  requestAnimationFrame(tick); if (document.hidden) { last = t; return; } if (flat) { y = scrollY; setGear(); photos(.016); return; } const raw = (t - last) / 1000 || .016, dt = Math.min(.05, raw); last = t; y = scrollY; place(); setGear(); photos(dt); const cov = covered(); if (!booted) return; if (k > 7.6 && !X.roadOK()) X.rush(); S.live = !cov; if (!cov) pace(raw);
   const far = Math.abs(kT - k); if (jump || far > 3.2 || cov) { k = kT; jump = false; } else k += (kT - k) * (1 - Math.exp(-dt * (stop.k === 16 ? 3.4 : 7.5))); if (Math.abs(kT - k) < .0004) k = kT; S.k = k;
   const i = Math.floor(k), f = k - i, B = shots[i + 1], set = (f < .5 || !B ? shots[i] : B).set || 'garage', road = set !== 'garage' && !cov, now = X.now() || {};
   let fade = 1, flash = 0; if (B && B.cut && f > 0) { const d = Math.abs(f - .5); if (i === 8) { flash = 1 - ss(.02, f < .5 ? .30 : .22, d); S.flashC = [.93, .96, 1]; } else fade = ss(.03, .20, d); } S.fade = fade; S.flash = flash;
@@ -159,8 +165,10 @@ async function boot() {
   const bar = $('#waitbar i'), wait = $('#wait'); S.lamp = [0, 0, 0];
   try { await X.start($('#gl'), { progress: v => bar.style.transform = `scaleX(${v.toFixed(2)})` }); } catch (e) { console.warn(e); flat = true; body.classList.add('flat'); $('.hint').textContent = 'Your browser cannot draw the car in 3D, so this is a still picture.'; links.forEach(l => l.dataset.g === 'N' && (l.style.visibility = 'hidden')); $('#gl').style.backgroundImage = 'url(img/share.jpg)'; wait.classList.add('done'); tracks.forEach(t => { t.pan.inert = false; t.el.style.height = ''; }); measure(); return; }
   X.warm(0); screen(); { X.bench(0, 3); const ms = X.bench(0, 6); S.res = ms > 14 ? cl(Math.sqrt(Math.max(.2, (12.5 - 4) / Math.max(1, ms - 4))), .5, 1) : 1; } y = scrollY; place(); k = kT; S.k = k; booted = true; intro = calm ? -1 : 0; if (calm) S.lamp = [1, 1, 1]; S.live = !covered(); wait.classList.add('done'); setTimeout(() => wait.remove(), 700);
-  const idle = f => (window.requestIdleCallback || (g => setTimeout(g, 400)))(f, { timeout: 2500 }), sm = innerWidth <= 800 || S.res < .8 || X.mark().gl.getParameter(X.mark().gl.MAX_TEXTURE_SIZE) < 8192;
-  setTimeout(async () => { await Promise.all([X.later('passu'), X.later('snow'), X.later('night')]); await X.roadLoad(sm); measure(); for (const q of [9, 11, 13, 14]) await new Promise(r => idle(() => requestAnimationFrame(() => { X.warm(q); r(); }))); A.fetchSound().catch(() => 0); document.fonts?.ready.then(plate); }, intro < 0 ? 300 : 2500);
+  const idle = f => (window.requestIdleCallback || (g => setTimeout(g, 400)))(f, { timeout: 2500 }), rest = ms => new Promise(r => setTimeout(r, ms)), sure = async f => { for (let i = 1; i < 5; i++) try { return await f(); } catch (e) { await rest(1500 * i); } };
+  setTimeout(async () => { // the road loads quietly behind the garage; a slow machine gets the smaller landscape
+    const L = X.mark().gl, sm = innerWidth <= 800 || S.res < .8 || S.half || L.getParameter(L.MAX_TEXTURE_SIZE) < 8192; await sure(() => X.later('passu')); await sure(() => X.roadLoad(sm)); await sure(() => X.later('snow')); await sure(() => X.later('night')); measure();
+    for (const q of [9, 11, 13, 14]) await new Promise(r => idle(() => requestAnimationFrame(() => { X.warm(q); r(); }))); A.fetchSound().catch(() => 0); document.fonts?.ready.then(plate); }, intro < 0 ? 300 : 2500);
 }
 document.addEventListener('visibilitychange', () => A.sleep(document.hidden)); addEventListener('load', measure); document.fonts?.ready.then(() => { measure(); screen.r = -1; }); if (/[?&]test/.test(location.search)) window.T = { S, X, A, car, tracks, get k() { return k; }, get booted() { return booted; }, to(y) { scrollTo(0, y); jump = true; }, skip() { intro = -1; S.lamp = [1, 1, 1]; }, go, engine, press, release, setTab, marks: () => marks, cover: () => cover };
 boot();

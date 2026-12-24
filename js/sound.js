@@ -1,15 +1,15 @@
 // Engine, turbo, tunnel, wind and door sounds. Nothing loads or plays before the visitor asks for it.
-// Every engine note comes from a 4.0-litre flat-plane V8 with two turbos, run in engine-sim and recorded for this site: [rpm, start, length, loudness]
+// Every running note comes from a 4.0-litre flat-plane V8 with two turbos, run in engine-sim and recorded for this site: [rpm, start, length, loudness]
 const ON = [[1000, 0.24, 1.44, 0.085], [1500, 1.96, 1.28, 0.0625], [2000, 3.52, 1.26, 0.0764], [3000, 5.06, 1.16, 0.0795], [4000, 6.5, 1.11, 0.103], [5000, 7.89, 1.10399, 0.1163], [6000, 9.274, 1.04, 0.1029], [7000, 10.594, 1.04571, 0.1283], [8000, 11.9197, 1.05, 0.1167]]; // pulling
 const OFF = [[950, 13.2497, 2.02104, 0.077], [1500, 15.5507, 1.2, 0.0491], [2000, 17.0307, 1.08, 0.058], [3000, 18.3907, 1.12, 0.0682], [4000, 19.7907, 0.99, 0.0872], [6000, 21.0607, 1.0, 0.096], [8000, 22.3407, 1.00499, 0.1081]]; // foot off
 const LIM = { a: 23.6257, d: 1.68635, k: .115 / 0.0564, hits: [0.0045, 0.0922, 0.1736, 0.2417, 0.3188, 0.3947, 0.4752, 0.5527, 0.6299, 0.7148, 0.7977, 0.8808, 0.9645, 1.0497, 1.1398, 1.2263, 1.3017, 1.3785, 1.4529, 1.5364, 1.6203] }; // the rev limiter: spark off, spark on, and each time the fuel left in the pipes goes bang
-export const SHOW = { len: 2.89, step: .04, rpm: [320, 320, 300, 350, 480, 630, 790, 920, 1120, 1330, 1600, 1940, 2410, 3140, 4260, 4700, 4470, 4740, 4870, 4650, 4810, 4600, 4770, 4570, 4750, 4940, 4730, 4930, 4710, 4930, 4720, 4720, 4540, 4760, 4680, 4780, 4590, 4800, 4680, 4640, 4520, 4590, 4520, 4410, 4270, 4100, 3930, 3750, 3570, 3390, 3230, 3070, 2910, 2770, 2630, 2500, 2380, 2270, 2170, 2070, 1980, 1890, 1820, 1750, 1690, 1630, 1580, 1540, 1500, 1460, 1430, 1400, 1380], hits: [0.642, 0.713, 0.79, 0.862, 0.929, 0.991, 1.068, 1.148, 1.218, 1.281, 1.36, 1.441, 1.522, 1.59] }; // one start: fires, rattles on the launch limiter, turbos let go, idles
-const HIT = { crank: [0.05, 0.6], show: [0.74, 2.89], bang0: [3.72, 0.3], bang1: [4.11, 0.3], bang2: [4.5, 0.3], bang3: [4.89, 0.3], bang4: [5.28, 0.3], fluL: [5.67, 1.15], fluM: [6.91, 0.72], fluS: [7.72, 0.34], open: [8.15, 0.62], close: [8.86, 0.75], lift: [9.7, 1.5], shift: [11.29, 0.24], shutter: [11.62, 2.6], relay: [14.31, 0.5], tick: [14.9, 0.06] };
+export const SHOW = { len: 2.4, fade: [1.15, 2.35], step: .04, rpm: [860, 1260, 1650, 2040, 2430, 2820, 3220, 3610, 3510, 3370, 3240, 3110, 2980, 2860, 2740, 2620, 2510, 2400, 2290, 2190, 2090, 1990, 1900, 1810, 1720, 1630, 1550, 1470, 1400, 1350, 1300, 1260, 1220, 1200, 1170, 1150, 1140, 1120, 1110, 1090, 1080, 1070, 1070, 1060, 1050, 1050, 1040, 1040, 1030, 1030, 1020, 1020, 1010, 1010, 1010, 1010, 1000, 1000, 1000, 1000, 990] }; // the start-up is one recording: it catches, flares and falls, and the running engine takes over while it fades (V8 loops by CryHam and a recorded Chrysler V8 by lonemonk, both CC BY)
+const HIT = { crank: [0.05, 1.02], show: [1.16, 2.4], bang0: [3.65, 0.3], bang1: [4.04, 0.3], bang2: [4.43, 0.3], bang3: [4.82, 0.3], bang4: [5.21, 0.3], fluL: [5.6, 1.15], fluM: [6.84, 0.72], fluS: [7.65, 0.34], open: [8.08, 0.62], close: [8.79, 0.75], lift: [9.63, 1.5], shift: [11.22, 0.24], shutter: [11.55, 2.6], relay: [14.24, 0.5], tick: [14.83, 0.06] };
 const cl = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x, ss = (a, b, x) => { x = cl((x - a) / (b - a)); return x * x * (3 - 2 * x); };
 let ac, master, dry, room, tun, lp, body, bus, pull, foot, on = [], off = [], wind, windF, tyre, turbo, turboG, eng, hits, getting, tunNow = 0, calmB = 0, turn = false, wasLim = false;
 export const snd = { on: false, ready: false, failed: false };
 // raw files are fetched early (they are small) and unpacked on the first press
-export const fetchSound = () => getting ||= Promise.all(['snd/engine.mp3?v=2', 'snd/hits.mp3?v=2'].map(f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); })));
+export const fetchSound = () => getting ||= Promise.all(['snd/engine.mp3?v=2', 'snd/hits.mp3?v=3'].map(f => fetch(f).then(r => { if (!r.ok) throw new Error(f); return r.arrayBuffer(); })));
 function noise(sec, brown) { const n = Math.round(ac.sampleRate * sec), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; if (brown) { l = (l + .02 * w) / 1.02; d[i] = l * 3.5; } else d[i] = w; } const x = Math.round(ac.sampleRate * .05); for (let i = 0; i < x; i++) { const k = i / x; d[i] = d[i] * k + d[n - x + i] * (1 - k); } return b; }
 function space(sec, dull, first) { // hard walls close to the car, then a tail that loses its treble first
   const r = ac.sampleRate, n = Math.round(r * sec), b = ac.createBuffer(2, n, r); for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let l = 0; for (let i = 0; i < n; i++) { const t = i / r, k = cl(dull * Math.exp(-t * 2.2 / sec) + .02); l += (Math.random() * 2 - 1 - l) * k; d[i] = l * Math.exp(-t * 6.2 / sec) * .5; } for (const [t, g] of first) { const i = Math.round((t + c * .0016) * r); if (i < n) d[i] += g; } } return b;
@@ -46,10 +46,8 @@ export function limiter(v) {
   if (!!race === !!v) return; if (!v) { if (race.s) { race.g.gain.setTargetAtTime(0, ac.currentTime, .018); race.s.stop(ac.currentTime + .15); } race = null; return; }
   race = { t: clock() + late() }; if (snd.ready && snd.on) { const g = gain(0, bus), s = loop(eng, LIM.a, LIM.a + LIM.d); s.connect(g); s.start(ac.currentTime, LIM.a); g.gain.setTargetAtTime(LIM.k * .5, ac.currentTime, .003); race.s = s; race.g = g; }
 }
-export function show(v) {
-  if (!v) { if (first) { const t = clock(); bangs = bangs.filter(x => x < t); if (first.g) { first.g.gain.setTargetAtTime(0, ac.currentTime, .03); first.s.stop(ac.currentTime + .25); } } first = null; return; }
-  const t = clock() + late(); first = hit('show', .92, 1, 0, .3) || {}; for (const h of SHOW.hits) bangs.push(t + h);
-}
+export const showT = t => first ? ac.currentTime - first.at : t; // how far the start-up has played, also after a slow picture
+export function show(v) { if (v) { first = hit('show', .335, 1, 0, 1); if (first) first.at = ac.currentTime; return; } if (first) { first.g.gain.setTargetAtTime(0, ac.currentTime, .03); first.s.stop(ac.currentTime + .25); } first = null; }
 
 // c: { run 0..1, rpm, load 0..1, speed m/s, tunnel 0..1, out 0..1 open air, boost 0..1, lim, vol }
 export function set(c) {

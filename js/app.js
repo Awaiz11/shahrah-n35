@@ -33,11 +33,11 @@ const car = { mode: 'off', t: 0, rpm: 0, thr: 0, thrS: 0, gear: 1, v: 0, shift: 
 const rattle = v => { if (car.lim !== v) { car.lim = v; A.limiter(v); } };
 const pops = (n, vol, from = .10) => { let t = from; for (let i = 0; i < n; i++) { A.bang(vol * (1 - i / n * .6) * (.6 + .6 * Math.random()), .92 + Math.random() * .4, t); t += .055 + Math.random() * .075 + (Math.random() < .25 ? .12 : 0); } };
 function step(dt, road, cruise) {
-  const c = car; c.thrS += ((c.held ? 1 : 0) - c.thrS) * (1 - Math.exp(-dt * (c.held ? 14 : 9))); c.t += dt; let load = 0, live = c.mode === 'on';
-  if (c.mode === 'crank') { c.rpm = 290 + 30 * Math.sin(c.t * 78); if (c.t > .36) { c.t = 0; if (c.held || road) { c.mode = 'on'; c.kick = 1; c.rpm = 700; } else { c.mode = 'show'; A.show(true); } } }
-  else if (c.mode === 'show') { // the start is one recording: the needle follows the rpm that was logged with it
-    const q = c.t / A.SHOW.step, i = Math.min(q | 0, A.SHOW.rpm.length - 2); c.rpm = mix(A.SHOW.rpm[i], A.SHOW.rpm[i + 1], cl(q - i)); load = c.t > .15 && c.t < 1.5 ? .8 : .1; live = c.t > A.SHOW.len - .85; if (c.held || road) { A.show(false); c.mode = 'on'; live = true; } else if (c.t > A.SHOW.len - .06) c.mode = 'on'; }
-  c.run += ((live ? 1 : 0) - c.run) * (1 - Math.exp(-dt * (c.mode === 'show' ? 4 : live ? 26 : 7)));
+  const c = car; c.thrS += ((c.held ? 1 : 0) - c.thrS) * (1 - Math.exp(-dt * (c.held ? 14 : 9))); c.t += dt; let load = 0, live = c.mode === 'on' ? 1 : 0;
+  if (c.mode === 'crank') { c.rpm = 210 + 34 * Math.sin(c.t * 52); if (c.t > .88) { c.t = 0; if (c.held || road) { c.mode = 'on'; c.kick = 1; c.rpm = 700; } else { c.mode = 'show'; A.show(true); } } }
+  else if (c.mode === 'show') { // the start-up is one recording: the needle follows the revs that were logged with it, then the running engine takes over
+    c.t = A.showT(c.t); const w = A.SHOW, q = c.t / w.step, i = Math.min(q | 0, w.rpm.length - 2); c.rpm = mix(w.rpm[i], w.rpm[i + 1], cl(q - i)); load = c.t < .3 ? 1 : 0; live = Math.sin(cl((c.t - w.fade[0]) / (w.fade[1] - w.fade[0])) * Math.PI / 2); if (c.held || road) { A.show(false); c.mode = 'on'; live = 1; } else if (c.t > w.len) c.mode = 'on'; }
+  if (c.mode === 'show') c.run = live; else c.run += (live - c.run) * (1 - Math.exp(-dt * (live ? 26 : 7)));
   if (road) {
     const g0 = c.gear, full = c.thrS > .5, target = c.held ? VMAX : cruise; const push = c.held ? c.lim ? 0 : 13.5 * c.thrS * Math.max(.3, 1 - (c.v / 104) ** 2) * (c.shift > 0 ? .25 : 1) : cl((target - c.v) * .9, -5.5, 4); c.v = cl(c.v + push * dt, 0, VMAX + 1); if (c.v < cruise * .5 && !c.held) c.v = mix(c.v, cruise, 1 - Math.exp(-dt * 3));
     let r = c.v / TYRE * RAT[c.gear - 1] * 60; if (c.shift <= 0) { if (c.gear < 7 && r > (full ? 8250 : 3600)) c.gear++; else if (c.gear > 1 && c.held && c.thrS > .25 && c.v / TYRE * RAT[c.gear - 2] * 60 < 6400) c.gear--; else if (c.gear > 1 && !c.held && r < 1900) c.gear--; }
@@ -58,7 +58,7 @@ let glowT = 0, lastB = 9;
 async function engine(on) {
   if (on === (car.mode !== 'off')) return; body.classList.toggle('run', on); $('#ess').setAttribute('aria-pressed', on); $$('[data-start] span').forEach(e => e.textContent = on ? 'Stop engine' : 'Start engine');
   if (!on) { car.mode = 'off'; car.held = false; A.show(false); rattle(false); $('#pedal').classList.remove('dn'); setTimeout(() => car.mode === 'off' && A.level(0), 900); return; }
-  car.mode = 'wait'; const ok = await Promise.race([A.unlock(), new Promise(r => setTimeout(r, 1500, false))]); if (car.mode !== 'wait') return; A.level(ok || A.snd.ready ? .95 : 0); if (!ok) A.unlock().then(r => r && car.mode !== 'off' && A.level(.95)); if (S.speed > 0) { car.mode = 'on'; car.kick = 0; A.bang(.6); return; } A.hit('crank', .62, 1, 0, .3); car.mode = 'crank'; car.t = 0; S.shake = 1;
+  car.mode = 'wait'; const ok = await Promise.race([A.unlock(), new Promise(r => setTimeout(r, 1500, false))]); if (car.mode !== 'wait') return; A.level(ok || A.snd.ready ? .95 : 0); if (!ok) A.unlock().then(r => r && car.mode !== 'off' && A.level(.95)); if (S.speed > 0) { car.mode = 'on'; car.kick = 0; return; } A.hit('crank', .85, 1, 0, .3); car.mode = 'crank'; car.t = 0; S.shake = 1;
 }
 
 // ---------- instruments ----------

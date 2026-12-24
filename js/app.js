@@ -123,7 +123,7 @@ const zoom = $('#zoom'); $$('.grid button').forEach(b => b.addEventListener('cli
   const seenBy = (m, f) => { const o = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { o.unobserve(e.target); f(e.target); } }), { rootMargin: m }); return o; }, far = seenBy('2600px 0px', p => { line.push(p); work(); }), close = seenBy('30% 0px', bare); $$('.solid img, #road img').forEach(p => { p.classList.add('shy'); far.observe(p); close.observe(p); }); }
 
 // ---------- one tick ----------
-let last = 0, drawn = 0, coolT = 0, goodT = 0, top = 1, prevO = {}, booted = false, intro = -1;
+let last = 0, oldY = 0, movedT = 0, drawn = 0, coolT = 0, goodT = 0, top = 1, prevO = {}, booted = false, intro = -1;
 const ring = new Float32Array(24); let rn = 0, bad = 0, idleN = 9, beat = 16.7;
 const setRes = v => { v = cl(Math.round(v * 50) / 50, .5, 1); if (v !== S.res) { S.res = v; S.gpu.length = 0; rn = 0; } };
 function pace(dt) { // draw fewer pixels while things move on slower machines; the still picture is always full size
@@ -138,7 +138,7 @@ function pace(dt) { // draw fewer pixels while things move on slower machines; t
 }
 let late = 0, timed = false; const TIMED = () => timed ||= S.gpu.length > 0;
 function tick(t) {
-  requestAnimationFrame(tick); if (document.hidden) { last = t; return; } if (flat) { y = scrollY; setGear(); return; } const raw = (t - last) / 1000 || .016, dt = Math.min(.05, raw); last = t; y = scrollY; place(); setGear(); const cov = covered(); if (!booted) return; if (k > 7.6 && !X.roadOK()) X.rush(); S.live = !cov; if (!cov) pace(raw);
+  requestAnimationFrame(tick); if (document.hidden) { last = t; return; } if (flat) { y = scrollY; setGear(); return; } const raw = (t - last) / 1000 || .016, dt = Math.min(.05, raw); last = t; y = scrollY; if (y !== oldY) { oldY = y; movedT = t; } S.scroll = t - movedT < 240; place(); setGear(); const cov = covered(); if (!booted) return; if (k > 7.6 && !X.roadOK()) X.rush(); S.live = !cov; if (!cov) pace(raw);
   const far = Math.abs(kT - k); if (jump || far > 3.2 || cov) { k = kT; jump = false; } else k += (kT - k) * (1 - Math.exp(-dt * (stop.k === 16 ? 3.4 : 7.5))); if (Math.abs(kT - k) < .0004) k = kT; S.k = k;
   const i = Math.floor(k), f = k - i, B = shots[i + 1], set = (f < .5 || !B ? shots[i] : B).set || 'garage', road = set !== 'garage' && !cov, now = X.now() || {};
   let fade = 1, flash = 0; if (B && B.cut && f > 0) { const d = Math.abs(f - .5); if (i === 8) { flash = 1 - ss(.02, f < .5 ? .30 : .22, d); S.flashC = [.93, .96, 1]; } else fade = ss(.03, .20, d); } S.fade = fade; S.flash = flash;

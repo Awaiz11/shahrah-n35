@@ -28,31 +28,37 @@ function place() { // scroll position -> camera position
 }
 
 // ---------- the car's own physics ----------
-const RAT = [14.2, 9.6, 7.2, 5.7, 4.65, 3.85, 3.25], TYRE = 2.4115, IDLE = 950, CUT = 8600;
-const car = { mode: 'off', t: 0, rpm: 0, thr: 0, thrS: 0, gear: 1, v: 0, shift: 0, cut: 0, boost: 0, run: 0, load: 0, vol: 1, held: false, was: 0 };
+const RAT = [14.2, 9.6, 7.2, 5.85, 4.95, 4.25, 3.64], TYRE = 2.4115, IDLE = 950, CUT = 8600, VMAX = 95;
+const car = { mode: 'off', t: 0, rpm: 0, thr: 0, thrS: 0, gear: 1, v: 0, shift: 0, lim: false, boost: 0, run: 0, load: 0, vol: 1, held: false, was: 0 };
+const rattle = v => { if (car.lim !== v) { car.lim = v; A.limiter(v); } };
+const pops = (n, vol, from = .10) => { let t = from; for (let i = 0; i < n; i++) { A.bang(vol * (1 - i / n * .6) * (.6 + .6 * Math.random()), .92 + Math.random() * .4, t); t += .055 + Math.random() * .075 + (Math.random() < .25 ? .12 : 0); } };
 function step(dt, road, cruise) {
-  const c = car; c.thrS += ((c.held ? 1 : 0) - c.thrS) * (1 - Math.exp(-dt * (c.held ? 14 : 9))); c.t += dt;
-  if (c.mode === 'crank') { c.rpm = 210 + 34 * Math.sin(c.t * 52); if (c.t > .88) { c.mode = 'on'; c.t = 0; c.rpm = 700; c.kick = 1; } }
-  c.run += ((c.mode === 'on' ? 1 : 0) - c.run) * (1 - Math.exp(-dt * (c.mode === 'on' ? 26 : 7)));
-  let load = 0;
+  const c = car; c.thrS += ((c.held ? 1 : 0) - c.thrS) * (1 - Math.exp(-dt * (c.held ? 14 : 9))); c.t += dt; let load = 0, live = c.mode === 'on';
+  if (c.mode === 'crank') { c.rpm = 290 + 30 * Math.sin(c.t * 78); if (c.t > .36) { c.t = 0; if (c.held || road) { c.mode = 'on'; c.kick = 1; c.rpm = 700; } else { c.mode = 'show'; A.show(true); } } }
+  else if (c.mode === 'show') { // the start is one recording: the needle follows the rpm that was logged with it
+    const q = c.t / A.SHOW.step, i = Math.min(q | 0, A.SHOW.rpm.length - 2); c.rpm = mix(A.SHOW.rpm[i], A.SHOW.rpm[i + 1], cl(q - i)); load = c.t > .15 && c.t < 1.5 ? .8 : .1; live = c.t > A.SHOW.len - .85; if (c.held || road) { A.show(false); c.mode = 'on'; live = true; } else if (c.t > A.SHOW.len - .06) c.mode = 'on'; }
+  c.run += ((live ? 1 : 0) - c.run) * (1 - Math.exp(-dt * (c.mode === 'show' ? 4 : live ? 26 : 7)));
   if (road) {
-    const g0 = c.gear, full = c.thrS > .5, target = c.held ? 95 : cruise; const push = c.held ? 13.5 * c.thrS * Math.max(.12, 1 - (c.v / 96) ** 2) * (c.shift > 0 ? .25 : 1) : cl((target - c.v) * .9, -5.5, 4); c.v = Math.max(0, c.v + push * dt); if (c.v < cruise * .5 && !c.held) c.v = mix(c.v, cruise, 1 - Math.exp(-dt * 3));
+    const g0 = c.gear, full = c.thrS > .5, target = c.held ? VMAX : cruise; const push = c.held ? c.lim ? 0 : 13.5 * c.thrS * Math.max(.3, 1 - (c.v / 104) ** 2) * (c.shift > 0 ? .25 : 1) : cl((target - c.v) * .9, -5.5, 4); c.v = cl(c.v + push * dt, 0, VMAX + 1); if (c.v < cruise * .5 && !c.held) c.v = mix(c.v, cruise, 1 - Math.exp(-dt * 3));
     let r = c.v / TYRE * RAT[c.gear - 1] * 60; if (c.shift <= 0) { if (c.gear < 7 && r > (full ? 8250 : 3600)) c.gear++; else if (c.gear > 1 && c.held && c.thrS > .25 && c.v / TYRE * RAT[c.gear - 2] * 60 < 6400) c.gear--; else if (c.gear > 1 && !c.held && r < 1900) c.gear--; }
-    if (c.gear !== g0) { c.shift = .13; A.hit('shift', full ? .5 : .16, c.gear > g0 ? 1 : 1.15); if (full && c.gear > g0) { A.hit('pop' + (Math.random() * 3 | 0), .55, .9 + Math.random() * .3, .05); S.shake = Math.max(S.shake, 1.2); } }
-    c.shift -= dt; r = Math.max(IDLE, c.v / TYRE * RAT[c.gear - 1] * 60); if (c.mode !== 'crank') c.rpm += (r - c.rpm) * (1 - Math.exp(-dt * (c.shift > 0 ? 22 : 40))); load = c.shift > 0 && full ? .15 : c.held ? c.thrS : cl(.16 + push * .1, 0, .5);
+    if (c.gear !== g0) { c.shift = .13; A.hit('shift', full ? .45 : .16, c.gear > g0 ? 1 : 1.15); if (full && c.gear > g0 && c.mode === 'on') { A.bang(.75, .95 + Math.random() * .15, .03); if (Math.random() < .6) A.bang(.4, 1.15, .105); A.hit('fluS', .28 * c.boost, 1.1, .02); S.shake = Math.max(S.shake, 1.2); } }
+    c.shift -= dt; r = Math.max(IDLE, c.v / TYRE * RAT[c.gear - 1] * 60); if (c.mode !== 'crank') c.rpm += (r - c.rpm) * (1 - Math.exp(-dt * (c.shift > 0 ? 22 : 40))); load = c.shift > 0 && full ? .1 : c.held ? c.thrS : cl(.16 + push * .1, 0, .5); rattle(c.mode === 'on' && c.held && c.gear === 7 && c.v > VMAX - .2); if (c.lim) load = 1;
   } else {
     c.v = 0; c.gear = 1; if (c.mode === 'on') {
-      if (c.kick) { c.rpm += 9800 * dt; load = 1; if (c.rpm > 3600) c.kick = 0; } else { if (c.rpm > CUT && c.cut <= 0) { c.cut = .075; A.hit('pop' + (Math.random() * 3 | 0), .3, 1.1); } c.cut -= dt; const thr = c.cut > 0 ? 0 : c.thrS, x = c.rpm / 1000, tq = 12500 * (.45 + .55 * ss(.8, 4.5, x)); c.rpm += (thr * tq - (1 - thr) * (900 + c.rpm * .74)) * dt; if (c.rpm < IDLE) c.rpm += (IDLE - c.rpm) * (1 - Math.exp(-dt * 9)); load = Math.max(thr, c.rpm < 1050 ? .20 : 0); c.rpm = Math.min(c.rpm + Math.sin(c.t * 7.3) * 5 * (1 - thr), CUT + 130); } }
+      if (c.kick) { c.rpm += 9800 * dt; load = 1; if (c.rpm > 3600) c.kick = 0; }
+      else if (c.lim) { const b = A.since(); c.rpm = b < .014 ? mix(8080, 8740, b / .014) : Math.max(8040, 8740 - 8600 * (b - .014)); load = 1; if (c.thrS < .6) rattle(false); }
+      else { const thr = c.thrS, x = c.rpm / 1000, tq = 12500 * (.45 + .55 * ss(.8, 4.5, x)) * (.66 + .34 * c.boost); c.rpm += (thr * tq - (1 - thr) * (900 + c.rpm * .74) * ss(IDLE - 30, IDLE * 1.7, c.rpm)) * dt; if (c.rpm < IDLE) c.rpm += (IDLE - c.rpm) * (1 - Math.exp(-dt * 9)); load = thr; c.rpm += Math.sin(c.t * 7.3) * 14 * dt * 7 * (1 - thr); if (c.rpm > CUT) { c.rpm = CUT; if (thr > .6) rattle(true); } }
+    } else rattle(false);
   }
-  if (c.mode === 'off' && !road) { c.rpm = Math.max(0, c.rpm - (c.rpm * 2.6 + 500) * dt); c.run *= c.rpm > 60 ? 1 : 0; }
-  if (c.mode === 'on') { const lift = c.was > .55 && c.thrS <= .55 && !c.held, r = c.rpm; if (lift && r > 3800) { A.hit('blow', .30 * c.boost + .06, .95 + Math.random() * .15, .02); for (let i = 0; i < 4; i++) if (Math.random() < .8) A.hit('pop' + (Math.random() * 3 | 0), .18 + Math.random() * .4, .85 + Math.random() * .4, .16 + i * .11 + Math.random() * .09); } c.was = c.thrS; }
-  c.boost += (c.thrS * ss(1800, 4600, c.rpm) * (c.mode === 'on' ? 1 : 0) - c.boost) * (1 - Math.exp(-dt * (c.held ? 2.2 : 6))); c.load += (load - c.load) * (1 - Math.exp(-dt * 24));
+  if (c.mode === 'off') { rattle(false); if (!road) { c.rpm = Math.max(0, c.rpm - (c.rpm * 2.6 + 500) * dt); c.run *= c.rpm > 60 ? 1 : 0; } }
+  if (c.mode === 'on') { if (c.was > .55 && c.thrS <= .55 && !c.held) { if (c.boost > .22) { c.duck = .55; A.hit(c.boost > .7 ? 'fluL' : c.boost > .42 ? 'fluM' : 'fluS', .34 + .62 * c.boost, .95 + Math.random() * .12, .02, .22); } if (c.rpm > 3600) pops(c.rpm > 6500 ? 6 : 3, .5); } c.was = c.thrS; }
+  c.boost += (c.thrS * ss(1800, 4600, c.rpm) * (c.mode === 'on' ? 1 : 0) - c.boost) * (1 - Math.exp(-dt * (c.held ? 2.4 : 9))); c.load += (load - c.load) * (1 - Math.exp(-dt * 24));
 }
-let glowT = 0;
+let glowT = 0, lastB = 9;
 async function engine(on) {
   if (on === (car.mode !== 'off')) return; body.classList.toggle('run', on); $('#ess').setAttribute('aria-pressed', on); $$('[data-start] span').forEach(e => e.textContent = on ? 'Stop engine' : 'Start engine');
-  if (!on) { car.mode = 'off'; car.held = false; $('#pedal').classList.remove('dn'); setTimeout(() => car.mode === 'off' && A.level(0), 900); return; }
-  car.mode = 'wait'; const ok = await Promise.race([A.unlock(), new Promise(r => setTimeout(r, 1500, false))]); if (car.mode !== 'wait') return; A.level(ok || A.snd.ready ? .95 : 0); if (!ok) A.unlock().then(r => r && car.mode !== 'off' && A.level(.95)); if (S.speed > 0) { car.mode = 'on'; car.kick = 0; return; } A.hit('crank', .8, 1, 0, .3); car.mode = 'crank'; car.t = 0; S.shake = 1;
+  if (!on) { car.mode = 'off'; car.held = false; A.show(false); rattle(false); $('#pedal').classList.remove('dn'); setTimeout(() => car.mode === 'off' && A.level(0), 900); return; }
+  car.mode = 'wait'; const ok = await Promise.race([A.unlock(), new Promise(r => setTimeout(r, 1500, false))]); if (car.mode !== 'wait') return; A.level(ok || A.snd.ready ? .95 : 0); if (!ok) A.unlock().then(r => r && car.mode !== 'off' && A.level(.95)); if (S.speed > 0) { car.mode = 'on'; car.kick = 0; A.bang(.6); return; } A.hit('crank', .62, 1, 0, .3); car.mode = 'crank'; car.t = 0; S.shake = 1;
 }
 
 // ---------- instruments ----------
@@ -62,10 +68,10 @@ const dial = $('#dash'), needle = $('#needle'), arc = $('#arc'), gearE = $('#gea
 const seen = {}; const put = (e, key, v) => { if (seen[key] !== v) { seen[key] = v; e.textContent = v; } };
 let alt = 217;
 function gauges(dt) {
-  const kind = stop.dash && !covered() ? stop.dash : k > 8.55 && k < 15.6 && stop.k < 16 && !covered() ? 'small' : '', o = kind === 'big' ? stop.o : kind ? cl((k - 8.6) * 4) * (stop.near ? 1 : 1) : 0; if (seen.kind !== kind) { seen.kind = kind; dial.className = kind ? 'on ' + kind : ''; dial.setAttribute('aria-hidden', !kind); $('#pedal span').textContent = kind === 'small' ? (small() ? 'Hold' : 'Hold to go') : 'Hold to rev'; if (!kind) release(); } const os = o.toFixed(2); if (seen.o !== os) { seen.o = os; dial.style.opacity = os; }
+  const kind = stop.dash && !covered() ? stop.dash : k > 8.55 && k < 15.6 && stop.k < 16 && !covered() ? 'small' : '', o = kind === 'big' ? stop.o : kind ? cl((k - 8.6) * 4) * (stop.near ? 1 : 1) : 0; if (seen.kind !== kind) { seen.kind = kind; dial.className = kind ? 'on ' + kind : ''; seen.hot = false; dial.setAttribute('aria-hidden', !kind); $('#pedal span').textContent = kind === 'small' ? (small() ? 'Hold' : 'Hold to go') : 'Hold to rev'; if (!kind) release(); } const os = o.toFixed(2); if (seen.o !== os) { seen.o = os; dial.style.opacity = os; }
   if (!kind) return; const a = ang(car.rpm).toFixed(1); if (seen.a !== a) { seen.a = a; needle.style.transform = `rotate(${a}deg)`; }
   alt += (stop.alt - alt) * (1 - Math.exp(-dt * 2.4)); slowT -= dt; if (slowT > 0) return; slowT = .07; // numbers change 14 times a second, the needle every frame
-  const l = (car.rpm / 9000).toFixed(3); if (seen.l !== l) { seen.l = l; arc.style.strokeDasharray = l + ' 2'; } put(gearE, 'g', kind === 'big' ? 'N' : car.gear); put(kmhE, 'v', Math.round(car.v * 3.6)); put(altE, 'h', Math.round(alt).toLocaleString('en-US')); put(plcE, 'p', stop.place);
+  const l = (car.rpm / 9000).toFixed(3); if (seen.l !== l) { seen.l = l; arc.style.strokeDasharray = l + ' 2'; } put(gearE, 'g', kind === 'big' ? 'N' : car.gear); const hot = car.rpm > 7900; if (seen.hot !== hot) { seen.hot = hot; dial.classList.toggle('hot', hot); } put(kmhE, 'v', Math.round(car.v * 3.6)); put(altE, 'h', Math.round(alt).toLocaleString('en-US')); put(plcE, 'p', stop.place);
 }
 let slowT = 0;
 const press = e => { if (e.button > 0) return; e.preventDefault?.(); if (car.mode === 'off') engine(true); car.held = true; pedal.classList.add('dn'); e.pointerId != null && pedal.setPointerCapture?.(e.pointerId); }, release = () => { car.held = false; pedal.classList.remove('dn'); };
@@ -132,17 +138,18 @@ function tick(t) {
   const far = Math.abs(kT - k); if (jump || far > 3.2 || cov) { k = kT; jump = false; } else k += (kT - k) * (1 - Math.exp(-dt * (stop.k === 16 ? 3.4 : 7.5))); if (Math.abs(kT - k) < .0004) k = kT; S.k = k;
   const i = Math.floor(k), f = k - i, B = shots[i + 1], set = (f < .5 || !B ? shots[i] : B).set || 'garage', road = set !== 'garage' && !cov, now = X.now() || {};
   let fade = 1, flash = 0; if (B && B.cut && f > 0) { const d = Math.abs(f - .5); if (i === 8) { flash = 1 - ss(.02, f < .5 ? .30 : .22, d); S.flashC = [.93, .96, 1]; } else fade = ss(.03, .20, d); } S.fade = fade; S.flash = flash;
-  step(dt, road, k > 13.5 ? 25 : k > 12.5 ? 22 : 29); S.speed = road ? car.v : 0; S.travel = (S.travel + car.v * dt) % 2400; S.spin -= car.v * dt / .3838; const on = car.mode === 'on' ? 1 : car.mode === 'crank' ? .28 : 0; S.on += (on - S.on) * (1 - Math.exp(-dt * (on ? 9 : 4))); if (S.on < .002) S.on = 0; S.rpm = car.rpm;
-  const buzz = car.mode === 'off' ? 0 : car.run * (car.load < .3 && car.rpm < 1100 ? 0 : .06 + 1.14 * car.load * ss(1500, 8000, car.rpm)) + (car.mode === 'crank' ? .55 : 0); S.shake += ((calm ? 0 : buzz * (road ? .8 : 1)) - S.shake) * (1 - Math.exp(-dt * 11)); if (S.shake < .02) S.shake = 0;
+  step(dt, road, k > 13.5 ? 25 : k > 12.5 ? 22 : 29); S.speed = road ? car.v : 0; S.travel = (S.travel + car.v * dt) % 2400; S.spin -= car.v * dt / .3838; const on = car.mode === 'on' || car.mode === 'show' ? 1 : car.mode === 'crank' ? .28 : 0; S.on += (on - S.on) * (1 - Math.exp(-dt * (on ? 9 : 4))); if (S.on < .002) S.on = 0; S.rpm = car.rpm;
+  const bg = A.since(); if (bg < lastB && bg < .1) S.seed = Math.random(); lastB = bg; S.flame = bg > .22 ? 0 : (bg < .006 ? bg / .006 : Math.exp(-(bg - .006) / .034)) * (calm ? .5 : 1); if (S.flame < .02) S.flame = 0; S.flameL = .35 + .65 * (1 - Math.exp(-bg / .013));
+  const buzz = car.mode === 'off' ? 0 : S.flame * .8 + (car.mode === 'show' ? 1 : car.run) * (car.load < .3 && car.rpm < 1100 ? 0 : .06 + 1.14 * car.load * ss(1500, 8000, car.rpm)) + (car.mode === 'crank' ? .55 : 0); S.shake += ((calm ? 0 : buzz * (road ? .8 : 1)) - S.shake) * (1 - Math.exp(-dt * 11)); if (S.shake < .02) S.shake = 0;
   if (road && !calm) { const v = car.v / 30, q = t / 1000; S.bob = (Math.sin(q * 9.1) * .0035 + Math.sin(q * 5.3 + 1) * .004) * Math.min(1.3, v); S.pitch += (-car.thrS * .012 - S.pitch) * (1 - Math.exp(-dt * 5)); S.roll = Math.sin(q * 3.1) * .0022 * v; } else { S.bob = 0; S.pitch = 0; const r = car.mode === 'on' && !calm ? Math.sin(t / 1000 * 38) * .0009 * car.load : 0; S.roll += (r + car.load * .006 * car.run * ss(1500, 5000, car.rpm) - S.roll) * (1 - Math.exp(-dt * 12)); if (Math.abs(S.roll) < 2e-5) S.roll = 0; }
   const near = calm || small() || k > 8.4 && k < 15.6 ? .3 : 1, ex = (S.tx || 0) * near, ey = -(S.ty || 0) * near; S.px += (ex - S.px) * (1 - Math.exp(-dt * 4)); S.py += (ey - S.py) * (1 - Math.exp(-dt * 4)); if (Math.abs(ex - S.px) < .002) S.px = ex; if (Math.abs(ey - S.py) < .002) S.py = ey;
   if (!drag) { spinT += spinV; spinV *= Math.exp(-dt * 3.5); if (Math.abs(spinV) < 2e-5) spinV = 0; } S.turn = k > 15.4 && k < 19.6 ? spinT : 0; if (stop.k !== 16) { spinT *= Math.exp(-dt * 4); if (Math.abs(spinT) < .001) spinT = 0; }
   if (tween) { tween.t = Math.min(1, tween.t + dt / .5); const e = ss(0, 1, tween.t); S.paint = [0, 1].map(j => hex(tween.a[j].map((v, n) => mix(v, tween.b[j][n], e)))); X.wake(); if (tween.t === 1) tween = null; }
   if (intro >= 0) { intro += dt; const q = intro, L = S.lamp; L[0] = q < .12 ? 0 : q < .2 ? .7 : q < .3 ? .08 : q < .36 ? .8 : q < .5 ? .25 : ss(.5, .75, q); L[1] = q < .95 ? 0 : q < 1.02 ? .8 : q < 1.1 ? .2 : ss(1.05, 1.35, q); L[2] = ss(1.35, 2.2, q); X.wake(); if (q > 2.3) { intro = -1; S.lamp = [1, 1, 1]; } }
-  S.pre = now.hood > .02 ? 2 : 0; S.busy = car.mode === 'crank' || intro >= 0;
+  S.pre = now.hood > .02 ? 2 : 0; S.busy = car.mode === 'crank' || car.mode === 'show' || intro >= 0;
   // doors, bonnet and shutter are heard when they move
   if (now.set) { const g = now.set === 'garage'; for (const [n, a, b] of [['door', 'open', 'close'], ['hood', 'lift', 'close'], ['shut', 'shutter', '']]) { const v = g ? now[n] : 0, w = prevO[n] || 0; if (!cov && g) { if (w < .03 && v >= .03) A.hit(a, n === 'shut' ? .5 : .75); if (w > .04 && v <= .04 && b) A.hit(b, .85, n === 'hood' ? .82 : 1); } prevO[n] = v; } }
-  const tun = set === 'tunnel' && !cov ? now.exit > 0 ? 1 : cl(1 + (now.exit || 0) / 26) : 0; car.vol += ((cov ? .22 : 1) - car.vol) * (1 - Math.exp(-dt * 2.5)); A.set({ run: car.run, rpm: car.rpm, load: car.load, speed: road ? car.v : 0, tunnel: tun, out: road ? 1 - tun : 0, boost: car.boost, vol: car.vol });
+  const tun = set === 'tunnel' && !cov ? now.exit > 0 ? 1 : cl(1 + (now.exit || 0) / 26) : 0; car.vol += ((cov ? .22 : 1) - car.vol) * (1 - Math.exp(-dt * 2.5)); A.set({ run: car.run, rpm: car.rpm, load: car.load, duck: car.duck = Math.max(0, (car.duck || 0) - dt), speed: road ? car.v : 0, tunnel: tun, out: road ? 1 - tun : 0, boost: car.boost, lim: car.lim, vol: car.vol });
   gauges(dt); dashT -= dt; if (dashT < 0 && (k > 3.2 && k < 4.8 || k > 17.4 && k < 18.7) && !cov) { const r = Math.round(car.rpm / 120); if (screen.r !== r) { screen.r = r; screen(); } dashT = .09; }
 }
 

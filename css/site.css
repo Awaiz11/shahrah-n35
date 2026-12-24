@@ -273,7 +273,11 @@ footer .mark .ur{display:inline-block}
 @media (max-height:620px) and (max-width:800px){.pan .tx dl{display:none}.pan .tx p+p{display:none}.pan.make .tx p,.pan.book .tx p{display:block}.pan.make .price{display:flex}.pan.make .turn{display:none}}
 @media (max-width:800px) and (max-height:720px){.hero h1{font-size:14vw}.hint{display:none}.hero .lead{font-size:1.1rem}}
 @media (min-width:801px) and (max-height:520px){body{font-size:.9rem}.pan,.pan.low{padding-bottom:16px}.pan .tx,.pan.low .tx{max-width:23rem}.hero h1{font-size:3.4rem}h2{font-size:1.7rem}.hero .tx p:not(.lead):not(.hint),.pan .tx dl,.turn,.lab{display:none}.pan.book .tx,.pan.make .tx,.pan .tx.wide{max-width:27rem}.pan #climb dl{display:flex;margin-top:.4rem;padding-top:.4rem;gap:16px}#climb{margin-top:.5rem}.row{margin-top:.8rem}.start{height:48px}#gate a{height:30px}#gate{width:44px;padding:4px 0}#knob{width:28px;height:28px;top:5px}#gate a span{right:50px}#ess{width:54px;height:54px}#lever{gap:9px}#dash.big{grid-template-columns:150px auto}.pan.rev{padding-top:18px}#pedal{height:96px;width:66px}#pedal i{width:46px;height:9px;margin-top:9px}#dash.small{grid-template-columns:104px auto auto}.runs{grid-template-columns:1fr 1fr}.runs span{font-size:.8rem;padding:7px 10px 4px 36px}.runs span::before{left:11px;top:9px}.two input,.two select{height:32px}.two{margin-top:5px;gap:8px}form{margin-top:.4rem}.go{height:40px}#err{min-height:0;margin:0!important}legend{display:none}.make [role=tabpanel]{min-height:4.4rem;padding-top:.6rem}#ptext{font-size:1.5rem}.sw{grid-auto-columns:minmax(0,34px)}.tx .sw+.lab{display:none}.sw+.lab+.sw{margin-top:8px}}
+@media (max-width:800px) and (max-height:720px){.pan.rev .more{display:none}}
+@media (min-width:801px) and (max-width:1020px) and (min-height:521px){.pan.hasdash{padding-bottom:calc(clamp(20px,5vh,48px) + 184px)}}
 @media (hover:none){.key{display:none}}
 @media (prefers-reduced-motion:reduce){#knob,#pedal,#wait{transition:none}}
-.flat #dash,.flat #ess,.flat .flat .tr{height:auto!important;background:rgba(20,21,22,.72)}
+.flat #dash,.flat #ess,.flat .start,.flat #numbers{display:none}
+.flat .tr{height:auto!important;background:rgba(20,21,22,.72)}
+.flat #park{background:linear-gradient(90deg,rgba(20,21,22,.84),rgba(20,21,22,.08) 60%)}
 .flat .pan{position:relative;inset:auto;opacity:1!important;visibility:visible;padding-top:12vh;padding-bottom:12vh}

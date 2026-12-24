@@ -24,7 +24,7 @@ While something moves, slower computers draw fewer pixels. When the picture stan
 
 - Car body: "Car Concept" by Eric Chadwick, Darmstadt Graphics Group, after Unity Fan's Free Concept Car 004, from the Khronos glTF Sample Assets, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: new engine, grille, lettering, tyres, plate, paint and painted bonnet; the original logos were removed.
 - Photos (Unsplash): Muhammad Asif, Abdul Rafay, Hussain Ali, Hasnain Ayaz, Ahmed Raza.
-- Sound: a 4.0-litre twin-turbo flat-plane V8 built and run in [engine-sim](https://github.com/ange-yaghi/engine-sim) by Ange Yaghi, MIT, then recorded and mixed for this site. Turbos, starter, doors, wind and echo made for it too.
+- Sound: a 4.0-litre twin-turbo flat-plane V8 built and run in [engine-sim](https://github.com/ange-yaghi/engine-sim) by Ange Yaghi, MIT, then recorded and mixed for this site. The start-up is cut from V8 loops by CryHam (made with engine-sim, CC BY 4.0) and a Chrysler V8 recorded by lonemonk on Freesound (CC BY). Turbos, starter, doors, wind and echo made for it too.
 - Studio light: Poly Haven, CC0. Type: Overpass and Noto Nastaliq Urdu, SIL Open Font License.
 - Mesh decoder: meshoptimizer by Arseny Kapoulkine, MIT.
 
